@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(launcher CXX)
+project(launchee CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,7 +7,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-option(LAUNCHER_STATIC_STDLIB "Link libstdc++ and libgcc statically (used for AppImage builds)" OFF)
+option(LAUNCHEE_STATIC_STDLIB "Link libstdc++ and libgcc statically (used for AppImage builds)" OFF)
 
 find_package(SDL2 REQUIRED)
 if(NOT TARGET SDL2::SDL2)  # older SDL2 packages only set variables
@@ -34,10 +34,10 @@ endif()
 
 find_package(nlohmann_json REQUIRED)
 
-add_executable(launcher src/main.cpp src/launch.cpp src/config.cpp src/ui.cpp src/filebrowser.cpp src/screens.cpp src/settings.cpp src/installed.cpp src/icons.cpp src/textfit.cpp)
-target_link_libraries(launcher PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image nlohmann_json::nlohmann_json)
-if(LAUNCHER_STATIC_STDLIB)
-  target_link_options(launcher PRIVATE -static-libstdc++ -static-libgcc)
+add_executable(launchee src/main.cpp src/launch.cpp src/config.cpp src/ui.cpp src/filebrowser.cpp src/screens.cpp src/settings.cpp src/installed.cpp src/icons.cpp src/textfit.cpp)
+target_link_libraries(launchee PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image nlohmann_json::nlohmann_json)
+if(LAUNCHEE_STATIC_STDLIB)
+  target_link_options(launchee PRIVATE -static-libstdc++ -static-libgcc)
 endif()
 
-install(TARGETS launcher RUNTIME DESTINATION bin)
+install(TARGETS launchee RUNTIME DESTINATION bin)

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Launcher
+Name=Launchee
 Comment=Fullscreen, controller-friendly app launcher
-Exec=launcher
-Icon=launcher
+Exec=launchee
+Icon=launchee
 Categories=Utility;
 Terminal=false

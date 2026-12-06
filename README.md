@@ -1,4 +1,4 @@
-# Launcher
+# Launchee
 
 A fullscreen, controller-friendly Linux app launcher built with C++17 and SDL2.
 
@@ -32,7 +32,7 @@ sudo apt install build-essential cmake ninja-build \
 ```bash
 cmake -S . -B build -G Ninja
 cmake --build build
-./build/launcher
+./build/launchee
 ```
 
 The optional AppImage build uses Docker:
