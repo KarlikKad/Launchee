@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs INSIDE the Docker container; start it with ../build-appimage.sh.
+# Runs inside the AppImage build container and is called by GitHub Actions.
 set -euo pipefail
 cd /src
 export APPIMAGE_EXTRACT_AND_RUN=1 HOME=/tmp

@@ -27,7 +27,23 @@ sudo apt install build-essential cmake ninja-build \
   libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev nlohmann-json3-dev
 ```
 
+On Arch Linux or CachyOS:
+
+```bash
+sudo pacman -S --needed base-devel cmake ninja sdl2 sdl2_image \
+  sdl2_ttf nlohmann-json
+```
+
+On Fedora or another RPM-based distribution:
+
+```bash
+sudo dnf install gcc-c++ cmake ninja-build SDL2-devel \
+  SDL2_image-devel SDL2_ttf-devel json-devel
+```
+
 ## Build
+
+Run these commands from the project directory on any supported distribution:
 
 ```bash
 cmake -S . -B build -G Ninja
@@ -35,10 +51,23 @@ cmake --build build
 ./build/livingdeck
 ```
 
-The optional AppImage build uses Docker:
+To build an Arch package on Arch Linux or CachyOS:
 
 ```bash
-./build-appimage.sh
+cd packaging
+makepkg -si
+```
+
+To build an RPM package on Fedora:
+
+```bash
+sudo dnf install rpm-build
+mkdir -p ~/rpmbuild/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
+tar --transform 's,^,livingdeck-0.1.0/,' \
+  --exclude=.git --exclude=build --exclude=dist \
+  -czf ~/rpmbuild/SOURCES/livingdeck-0.1.0.tar.gz .
+cp packaging/livingdeck.spec ~/rpmbuild/SPECS/
+rpmbuild -ba ~/rpmbuild/SPECS/livingdeck.spec
 ```
 
 ## Packages
