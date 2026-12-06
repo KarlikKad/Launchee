@@ -12,7 +12,7 @@ This is the working checklist for remaining release and maintenance tasks.
       after disconnect/reconnect.
 - [x] Add AppStream metadata (application ID, summary, categories, launchable,
       licenses, and release information).
-- [ ] Capture and add application screenshots to the AppStream metadata.
+- [x] Capture and add application screenshots to the AppStream metadata.
 
 ## Reliability and testing
 

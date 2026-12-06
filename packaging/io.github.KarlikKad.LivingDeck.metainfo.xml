@@ -35,6 +35,20 @@
   <content_rating type="oars-1.1"/>
   <url type="homepage">https://github.com/KarlikKad/LivingDeck</url>
   <url type="bugtracker">https://github.com/KarlikKad/LivingDeck/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>LivingDeck with the grid tile layout</caption>
+      <image type="source" width="2560" height="1440">https://raw.githubusercontent.com/KarlikKad/LivingDeck/master/screenshots/livingdeck-main-grid.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>LivingDeck with the two-row tile layout</caption>
+      <image type="source" width="2560" height="1440">https://raw.githubusercontent.com/KarlikKad/LivingDeck/master/screenshots/livingdeck-main-rows.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>LivingDeck settings menu</caption>
+      <image type="source" width="2560" height="1440">https://raw.githubusercontent.com/KarlikKad/LivingDeck/master/screenshots/livingdeck-settings.png</image>
+    </screenshot>
+  </screenshots>
   <releases>
     <release version="0.2.2" date="2026-12-06"/>
   </releases>
