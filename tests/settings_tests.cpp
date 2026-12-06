@@ -25,6 +25,15 @@ static std::string readFile(const fs::path& path) {
     return std::string(std::istreambuf_iterator<char>(in), {});
 }
 
+static bool hasBackup(const fs::path& original, const std::string& contents) {
+    const std::string prefix = original.filename().string() + ".invalid-";
+    for (const auto& entry : fs::directory_iterator(original.parent_path())) {
+        if (entry.path().filename().string().find(prefix) == 0 &&
+            readFile(entry.path()) == contents) return true;
+    }
+    return false;
+}
+
 int main() {
     const fs::path root = fs::temp_directory_path() /
         ("livingdeck-settings-tests-" + std::to_string(getpid()));
@@ -73,6 +82,7 @@ int main() {
                     settings.tileOpacity == previous.tileOpacity,
                     "invalid settings must not partially replace current settings");
             require(readFile(path) == invalid, "invalid settings file must not be overwritten");
+            require(hasBackup(path, invalid), "invalid settings should be copied to a backup: " + error);
         }
 
         writeFile(path, "2\n1\n");

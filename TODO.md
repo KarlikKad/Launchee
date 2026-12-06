@@ -4,8 +4,8 @@ This is the working checklist for remaining release and maintenance tasks.
 
 ## Next up
 
-- [ ] Add a safe recovery/repair path for invalid `apps.json` and `settings.json`
-      (for example, preserve a timestamped backup and explain how to restore it).
+- [x] Back up invalid `apps.json` and `settings.json` without overwriting the
+      originals, and document how to restore the timestamped backup.
 - [ ] Add CI checks that build the app and run the JSON tests on every pull request.
 - [ ] Test the current multi-controller behavior with physical controllers,
       including disconnect/reconnect, mixed mapped/unmapped devices, and AppImage.

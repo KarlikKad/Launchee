@@ -1,4 +1,5 @@
 #include "settings.hpp"
+#include "json_recovery.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -28,11 +29,18 @@ bool loadUserSettings(const fs::path& path, UserSettings& settings, std::string&
     std::stringstream buf;
     buf << in.rdbuf();
     const std::string text = buf.str();
+    auto reject = [&](const std::string& reason) {
+        std::string backupError;
+        const fs::path backup = json_recovery::backupInvalidFile(path, backupError);
+        error = "settings error in " + path.string() + ": " + reason;
+        if (!backup.empty()) error += "; backup saved as " + backup.string();
+        else error += "; " + backupError + " (original file was left untouched)";
+        return false;
+    };
     try {
         const auto first = text.find_first_not_of(" \t\r\n");
         if (first == std::string::npos) {
-            error = "settings file " + path.string() + " is empty";
-            return false;
+            return reject("file is empty");
         }
 
         if (text[first] != '{') {
@@ -42,9 +50,7 @@ bool loadUserSettings(const fs::path& path, UserSettings& settings, std::string&
             std::string extra;
             if (!(old >> legacy.legacyThemeIndex >> legacy.keyboardLayout) ||
                 (old >> extra)) {
-                error = "settings error in " + path.string() +
-                        ": expected a JSON object or the legacy two-number format";
-                return false;
+                return reject("expected a JSON object or the legacy two-number format");
             }
             legacy.keyboardLayout = std::clamp(legacy.keyboardLayout, 0, 2);
             settings = std::move(legacy);
@@ -53,16 +59,14 @@ bool loadUserSettings(const fs::path& path, UserSettings& settings, std::string&
 
         const nlohmann::json j = nlohmann::json::parse(text);
         if (!j.is_object()) {
-            error = "settings error in " + path.string() + ": expected a JSON object";
-            return false;
+            return reject("expected a JSON object");
         }
 
         UserSettings parsed;
         auto stringField = [&](const char* key, std::string& out) {
             if (!j.contains(key)) return true;
             if (!j[key].is_string()) {
-                error = "settings error in " + path.string() + ": '" + key + "' must be a string";
-                return false;
+                return reject("'" + std::string(key) + "' must be a string");
             }
             out = j[key].get<std::string>();
             return true;
@@ -81,61 +85,48 @@ bool loadUserSettings(const fs::path& path, UserSettings& settings, std::string&
                 int layout = -1;
                 for (int i = 0; i < 3; ++i) if (name == kLayoutNames[i]) layout = i;
                 if (layout < 0) {
-                    error = "settings error in " + path.string() +
-                            ": 'keyboardLayout' must be qwerty, qwertz, or abcd";
-                    return false;
+                    return reject("'keyboardLayout' must be qwerty, qwertz, or abcd");
                 }
                 parsed.keyboardLayout = layout;
             } else if (k.is_number_integer()) {
                 parsed.keyboardLayout = std::clamp(k.get<int>(), 0, 2);
             } else {
-                error = "settings error in " + path.string() +
-                        ": 'keyboardLayout' must be a string or integer";
-                return false;
+                return reject("'keyboardLayout' must be a string or integer");
             }
         }
         if (j.contains("wallpaperDim")) {
             if (!j["wallpaperDim"].is_number_integer()) {
-                error = "settings error in " + path.string() + ": 'wallpaperDim' must be an integer";
-                return false;
+                return reject("'wallpaperDim' must be an integer");
             }
             parsed.wallpaperDim = std::clamp(j["wallpaperDim"].get<int>(), 0, 80);
         }
         if (j.contains("showIcons")) {
             if (!j["showIcons"].is_boolean()) {
-                error = "settings error in " + path.string() + ": 'showIcons' must be a boolean";
-                return false;
+                return reject("'showIcons' must be a boolean");
             }
             parsed.showIcons = j["showIcons"].get<bool>();
         }
         if (j.contains("tileOpacity")) {
             if (!j["tileOpacity"].is_number_integer()) {
-                error = "settings error in " + path.string() + ": 'tileOpacity' must be an integer";
-                return false;
+                return reject("'tileOpacity' must be an integer");
             }
             parsed.tileOpacity = std::clamp(j["tileOpacity"].get<int>(), 30, 100);
         }
         if (parsed.wallpaperMode != "fill" && parsed.wallpaperMode != "fit" &&
             parsed.wallpaperMode != "stretch") {
-            error = "settings error in " + path.string() +
-                    ": 'wallpaperMode' must be fill, fit, or stretch";
-            return false;
+            return reject("'wallpaperMode' must be fill, fit, or stretch");
         }
         if (parsed.tileLayout != "rows" && parsed.tileLayout != "grid") {
-            error = "settings error in " + path.string() + ": 'tileLayout' must be rows or grid";
-            return false;
+            return reject("'tileLayout' must be rows or grid");
         }
         if (parsed.animations != "off" && parsed.animations != "fast" &&
             parsed.animations != "normal" && parsed.animations != "slow") {
-            error = "settings error in " + path.string() +
-                    ": 'animations' must be off, fast, normal, or slow";
-            return false;
+            return reject("'animations' must be off, fast, normal, or slow");
         }
         settings = std::move(parsed);
         return true;
     } catch (const std::exception& e) {
-        error = "settings error in " + path.string() + ": " + e.what();
-        return false;
+        return reject(e.what());
     }
 }
 

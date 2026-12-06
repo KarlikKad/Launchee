@@ -1,4 +1,5 @@
 #include "config.hpp"
+#include "json_recovery.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -89,6 +90,14 @@ bool loadApps(std::vector<App>& apps, std::string& error) {
         apps.clear();
         return true;
     }
+    auto reject = [&](const std::string& reason) {
+        std::string backupError;
+        const fs::path backup = json_recovery::backupInvalidFile(p, backupError);
+        error = "config error in " + p.string() + ": " + reason;
+        if (!backup.empty()) error += "; backup saved as " + backup.string();
+        else error += "; " + backupError + " (original file was left untouched)";
+        return false;
+    };
     try {
         std::ifstream f(p);
         if (!f) {
@@ -97,51 +106,43 @@ bool loadApps(std::vector<App>& apps, std::string& error) {
         }
         json j = json::parse(f);
         if (!j.is_object() || !j.contains("apps") || !j["apps"].is_array()) {
-            error = "config error in " + p.string() + ": expected an object containing an 'apps' array";
-            return false;
+            return reject("expected an object containing an 'apps' array");
         }
 
         std::vector<App> loaded;
         size_t index = 0;
         for (const auto& item : j["apps"]) {
-            const std::string prefix = "config error in " + p.string() +
-                                       ": apps[" + std::to_string(index) + "] ";
+            const std::string prefix = "apps[" + std::to_string(index) + "] ";
             if (!item.is_object() ||
                 !item.contains("name") || !item["name"].is_string() ||
                 !item.contains("target") || !item["target"].is_string()) {
-                error = prefix + "must be an object with string 'name' and 'target' fields";
-                return false;
+                return reject(prefix + "must be an object with string 'name' and 'target' fields");
             }
             App a;
             a.name = item.at("name").get<std::string>();
             a.target = item.at("target").get<std::string>();
             if (a.name.empty() || a.target.empty()) {
-                error = prefix + "'name' and 'target' must not be empty";
-                return false;
+                return reject(prefix + "'name' and 'target' must not be empty");
             }
 
             std::string t = item.value("type", "binary");
             if (!parseType(t, a.type)) {
-                error = prefix + "has unknown app type '" + t + "'";
-                return false;
+                return reject(prefix + "has unknown app type '" + t + "'");
             }
             if (item.contains("args")) {
                 if (!item["args"].is_array()) {
-                    error = prefix + "'args' must be an array of strings";
-                    return false;
+                    return reject(prefix + "'args' must be an array of strings");
                 }
                 for (const auto& arg : item["args"]) {
                     if (!arg.is_string()) {
-                        error = prefix + "'args' must contain only strings";
-                        return false;
+                        return reject(prefix + "'args' must contain only strings");
                     }
                     a.args.push_back(arg.get<std::string>());
                 }
             }
             if (item.contains("icon")) {
                 if (!item["icon"].is_string()) {
-                    error = prefix + "'icon' must be a string";
-                    return false;
+                    return reject(prefix + "'icon' must be a string");
                 }
                 a.icon = item["icon"].get<std::string>();
             }
@@ -151,7 +152,6 @@ bool loadApps(std::vector<App>& apps, std::string& error) {
         apps.swap(loaded);
         return true;
     } catch (const std::exception& e) {
-        error = "config error in " + p.string() + ": " + e.what();
-        return false;
+        return reject(e.what());
     }
 }

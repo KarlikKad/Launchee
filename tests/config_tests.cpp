@@ -27,6 +27,17 @@ static std::string readFile(const fs::path& path) {
     return std::string(std::istreambuf_iterator<char>(in), {});
 }
 
+static bool hasBackup(const fs::path& original, const std::string& contents) {
+    const std::string prefix = original.filename().string() + ".invalid-";
+    for (const auto& entry : fs::directory_iterator(original.parent_path())) {
+        if (entry.path().filename().string().find(prefix) == 0) {
+            const std::string backup = readFile(entry.path());
+            if (backup == contents) return true;
+        }
+    }
+    return false;
+}
+
 int main() {
     const fs::path root = fs::temp_directory_path() /
         ("livingdeck-config-tests-" + std::to_string(getpid()));
@@ -72,6 +83,7 @@ int main() {
             require(apps.size() == previous.size() && apps[0].name == previous[0].name,
                     "invalid config must not partially replace the loaded app list");
             require(readFile(path) == invalid, "invalid config file must not be overwritten");
+            require(hasBackup(path, invalid), "invalid config should be copied to a backup: " + error);
         }
 
         fs::remove_all(root);

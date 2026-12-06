@@ -95,7 +95,11 @@ The app list is stored as JSON in `apps.json`. If the file contains invalid JSON
 or invalid app fields, LivingDeck reports the problem and leaves the file and
 current app list untouched so the data can be repaired without losing entries.
 The same protection applies to `settings.json`; invalid settings are reported
-and are not saved over until the file is repaired.
+and are not saved over until the file is repaired. Before reporting an invalid
+file, LivingDeck creates a timestamped sibling backup such as
+`apps.json.invalid-20261206-151500-123`. To restore a backup, close LivingDeck
+and copy that backup over the original JSON file. You can also edit the original
+file directly; keep the backup until the repaired file loads successfully.
 
 Example:
 
