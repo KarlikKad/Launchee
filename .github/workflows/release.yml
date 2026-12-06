@@ -18,7 +18,14 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           echo "$VERSION" > packaging/VERSION
-          ./build-appimage.sh
+          docker build -t livingdeck-appimage-builder \
+            -f packaging/Dockerfile packaging
+          docker run --rm \
+            -u "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE":/src \
+            livingdeck-appimage-builder \
+            bash /src/packaging/build-in-container.sh
       - uses: actions/upload-artifact@v4
         with:
           name: appimage
