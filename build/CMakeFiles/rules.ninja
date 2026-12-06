@@ -6,7 +6,7 @@
 # It is included in the main 'build.ninja'.
 
 # =============================================================================
-# Project: launcher
+# Project: launchee
 # Configurations: Release
 # =============================================================================
 # =============================================================================
@@ -14,7 +14,7 @@
 #############################################
 # Rule for compiling CXX files.
 
-rule CXX_COMPILER__launcher_unscanned_Release
+rule CXX_COMPILER__launchee_unscanned_Release
   depfile = $DEP_FILE
   deps = gcc
   command = ${LAUNCHER}${CODE_CHECK}/usr/bin/c++ $DEFINES $INCLUDES $FLAGS -MD -MT $out -MF $DEP_FILE -o $out -c $in
@@ -24,7 +24,7 @@ rule CXX_COMPILER__launcher_unscanned_Release
 #############################################
 # Rule for linking CXX executable.
 
-rule CXX_EXECUTABLE_LINKER__launcher_Release
+rule CXX_EXECUTABLE_LINKER__launchee_Release
   depfile = $DEP_FILE
   deps = gcc
   command = $PRE_LINK && /usr/bin/c++ $FLAGS $LINK_FLAGS $in -o $TARGET_FILE $LINK_PATH $LINK_LIBRARIES && $POST_BUILD
@@ -44,7 +44,7 @@ rule CUSTOM_COMMAND
 # Rule for re-running cmake.
 
 rule RERUN_CMAKE
-  command = /usr/bin/cmake --regenerate-during-build -S"/home/karelk/Projekty/app launcher/rev 31/launcher" -B"/home/karelk/Projekty/app launcher/rev 31/launcher/build"
+  command = /usr/bin/cmake --regenerate-during-build -S"/home/karelk/Projekty/app launcher/rev 32/launcher" -B"/home/karelk/Projekty/app launcher/rev 32/launcher/build"
   description = Re-running CMake...
   generator = 1
 
