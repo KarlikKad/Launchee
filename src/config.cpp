@@ -48,7 +48,7 @@ std::string configFilePath() {
     const char* xdg = getenv("XDG_CONFIG_HOME");
     const char* home = getenv("HOME");
     fs::path base = (xdg && *xdg) ? fs::path(xdg) : fs::path(home ? home : ".") / ".config";
-    return (base / "launcher" / "apps.json").string();
+    return (base / "livingdeck" / "apps.json").string();
 }
 
 bool saveApps(const std::vector<App>& apps, std::string& error) {

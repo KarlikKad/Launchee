@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Launchee
+Name=LivingDeck
 Comment=Fullscreen, controller-friendly app launcher
-Exec=launchee
-Icon=launchee
+Exec=livingdeck
+Icon=livingdeck
 Categories=Utility;
 Terminal=false

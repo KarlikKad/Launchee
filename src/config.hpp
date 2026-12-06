@@ -4,7 +4,7 @@
 
 #include "launch.hpp"
 
-// ~/.config/launcher/apps.json (or $XDG_CONFIG_HOME/launcher/apps.json)
+// ~/.config/livingdeck/apps.json (or $XDG_CONFIG_HOME/livingdeck/apps.json)
 std::string configFilePath();
 
 // Loads the app list. On first run the file is created with sample entries.
