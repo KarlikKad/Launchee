@@ -48,6 +48,7 @@ section when a version tag is pushed:
 
 - Arch Linux: `.pkg.tar.zst`
 - Debian/Ubuntu: `.deb`
+- Fedora/RHEL-based distributions: `.rpm`
 - Other distributions: portable `.AppImage`
 
 Create a release tag such as `v0.1.0` to trigger the package workflow.
