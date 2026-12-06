@@ -1,4 +1,4 @@
-# Launchee
+# LivingDeck
 
 A fullscreen, controller-friendly Linux app launcher built with C++17 and SDL2.
 
@@ -32,7 +32,7 @@ sudo apt install build-essential cmake ninja-build \
 ```bash
 cmake -S . -B build -G Ninja
 cmake --build build
-./build/launchee
+./build/livingdeck
 ```
 
 The optional AppImage build uses Docker:
@@ -43,7 +43,7 @@ The optional AppImage build uses Docker:
 
 ## Packages
 
-GitHub Actions builds three formats and publishes them in the GitHub Releases
+GitHub Actions builds four formats and publishes them in the GitHub Releases
 section when a version tag is pushed:
 
 - Arch Linux: `.pkg.tar.zst`
@@ -58,12 +58,12 @@ Create a release tag such as `v0.1.0` to trigger the package workflow.
 The launcher stores app and user settings in:
 
 ```text
-~/.config/launcher/
+~/.config/livingdeck/
 ```
 
 Apps can be added from the launcher UI. No manual configuration is required.
 
 ## License
 
-Launchee is released under the MIT License. See the [LICENSE](LICENSE) file
+LivingDeck is released under the MIT License. See the [LICENSE](LICENSE) file
 for the complete license text.

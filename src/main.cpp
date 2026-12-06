@@ -139,7 +139,7 @@ static Layout makeLayout(int w, int h, bool twoRows) {
 static std::string findFont(int argc, char** argv) {
     if (argc > 1) return argv[1];
     if (const char* appdir = getenv("APPDIR")) {  // running as an AppImage: use the font shipped inside it
-        const std::string bundled = std::string(appdir) + "/usr/share/launchee/fonts/DejaVuSans.ttf";
+        const std::string bundled = std::string(appdir) + "/usr/share/livingdeck/fonts/DejaVuSans.ttf";
         if (access(bundled.c_str(), R_OK) == 0) return bundled;
     }
     if (FILE* p = popen("fc-match -f '%{file}' sans 2>/dev/null", "r")) {
@@ -183,7 +183,7 @@ int main(int argc, char** argv) {
     IMG_Init(IMG_INIT_PNG | IMG_INIT_JPG | IMG_INIT_WEBP);
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");  // smooth wallpaper scaling
 
-    SDL_Window* win = SDL_CreateWindow("Launchee", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
+    SDL_Window* win = SDL_CreateWindow("LivingDeck", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
                                        1280, 720, SDL_WINDOW_FULLSCREEN_DESKTOP);
     SDL_Renderer* ren = win ? SDL_CreateRenderer(win, -1,
                                 SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC) : nullptr;

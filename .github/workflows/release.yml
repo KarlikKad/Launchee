@@ -42,12 +42,12 @@ jobs:
               apt-get install -y --no-install-recommends \
                 build-essential cmake ninja-build debhelper libsdl2-dev \
                 libsdl2-image-dev libsdl2-ttf-dev nlohmann-json3-dev
-              cp -a /src /tmp/launchee
-              cd /tmp/launchee
+              cp -a /src /tmp/livingdeck
+              cd /tmp/livingdeck
               sed -i "s/0.1.0/${VERSION}/" packaging/debian/changelog
               cp -r packaging/debian debian
               dpkg-buildpackage -us -uc -b
-              cp /tmp/launchee_*.deb /src/dist/
+              cp /tmp/livingdeck_*.deb /src/dist/
             '
       - uses: actions/upload-artifact@v4
         with:
@@ -75,7 +75,7 @@ jobs:
               su builder -c "makepkg --syncdeps --noconfirm --cleanbuild"
             '
           mkdir -p dist
-          cp packaging/launchee-[0-9]*.pkg.tar.zst dist/
+          cp packaging/livingdeck-[0-9]*.pkg.tar.zst dist/
       - uses: actions/upload-artifact@v4
         with:
           name: arch
@@ -100,13 +100,13 @@ jobs:
               TOP=/tmp/rpmbuild
               mkdir -p "$TOP"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
               tar --exclude=.git --exclude=build --exclude=dist \
-                --transform "s,^,launchee-${VERSION}/," \
-                -czf "$TOP/SOURCES/launchee-${VERSION}.tar.gz" -C /src .
+                --transform "s,^,livingdeck-${VERSION}/," \
+                -czf "$TOP/SOURCES/livingdeck-${VERSION}.tar.gz" -C /src .
               sed "s/^Version:.*/Version:        ${VERSION}/" \
-                /src/packaging/launchee.spec > "$TOP/SPECS/launchee.spec"
-              rpmbuild -ba "$TOP/SPECS/launchee.spec" \
+                /src/packaging/livingdeck.spec > "$TOP/SPECS/livingdeck.spec"
+              rpmbuild -ba "$TOP/SPECS/livingdeck.spec" \
                 --define "_topdir $TOP"
-              cp "$TOP"/RPMS/*/launchee-[0-9]*.rpm /src/dist/
+              cp "$TOP"/RPMS/*/livingdeck-[0-9]*.rpm /src/dist/
             '
       - uses: actions/upload-artifact@v4
         with:
@@ -131,5 +131,5 @@ jobs:
             --yes || true
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Launchee $GITHUB_REF_NAME" \
+            --title "LivingDeck $GITHUB_REF_NAME" \
             --generate-notes

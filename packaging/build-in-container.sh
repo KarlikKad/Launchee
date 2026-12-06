@@ -6,13 +6,13 @@ export APPIMAGE_EXTRACT_AND_RUN=1 HOME=/tmp
 
 rm -rf build-appimage AppDir
 cmake -S . -B build-appimage -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
-      -DLAUNCHEE_STATIC_STDLIB=ON
+      -DLIVINGDECK_STATIC_STDLIB=ON
 cmake --build build-appimage
 DESTDIR="$PWD/AppDir" cmake --install build-appimage
 
 # The launcher uses this font when it runs as an AppImage (so text works without system fonts).
-install -Dm644 /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf AppDir/usr/share/launchee/fonts/DejaVuSans.ttf
-install -Dm644 /usr/share/doc/fonts-dejavu-core/copyright AppDir/usr/share/doc/launchee/DejaVu-LICENSE || true
+install -Dm644 /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf AppDir/usr/share/livingdeck/fonts/DejaVuSans.ttf
+install -Dm644 /usr/share/doc/fonts-dejavu-core/copyright AppDir/usr/share/doc/livingdeck/DejaVu-LICENSE || true
 
 # SDL2_image loads the PNG/JPEG/WebP libraries on demand, so linuxdeploy does not see them as
 # dependencies: add them explicitly so wallpapers work on systems without those libraries.
@@ -24,8 +24,8 @@ done
 
 export LINUXDEPLOY_OUTPUT_VERSION="$(cat packaging/VERSION)"
 linuxdeploy --appdir AppDir \
-    --desktop-file packaging/launcher.desktop \
-    --icon-file packaging/launchee.png \
+    --desktop-file packaging/livingdeck.desktop \
+    --icon-file packaging/livingdeck.png \
     "${extra[@]}" \
     --output appimage
 
