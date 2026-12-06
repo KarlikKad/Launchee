@@ -33,26 +33,48 @@
 
 struct Layout { int cols, tileW, tileH, gap, x0, topPad; bool twoRows = false; };
 
-static SDL_GameController* pad = nullptr;
-static SDL_Joystick* rawPad = nullptr;
+static std::vector<SDL_GameController*> pads;
+static std::vector<SDL_Joystick*> rawPads;
 
-static void openFirstPad() {
-    if (pad || rawPad) return;
-    for (int i = 0; i < SDL_NumJoysticks(); ++i) {
-        if (SDL_IsGameController(i)) {
-            pad = SDL_GameControllerOpen(i);
-            if (pad) break;
-        }
+static bool isOpen(SDL_JoystickID id) {
+    for (auto* controller : pads) {
+        if (SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controller)) == id) return true;
     }
-    // Older SDL builds may not have a mapping for PlayStation or generic pads.
-    // Keep those devices usable through the raw joystick API as a fallback.
-    if (!pad) {
-        for (int i = 0; i < SDL_NumJoysticks(); ++i) {
-            if (!SDL_IsGameController(i)) {
-                rawPad = SDL_JoystickOpen(i);
-                if (rawPad) break;
-            }
+    for (auto* joystick : rawPads) {
+        if (SDL_JoystickInstanceID(joystick) == id) return true;
+    }
+    return false;
+}
+
+static void openControllerDevice(int index, bool verbose = false) {
+    if (index < 0 || index >= SDL_NumJoysticks()) return;
+    const SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(index);
+    if (id < 0 || isOpen(id)) return;
+
+    if (SDL_IsGameController(index)) {
+        SDL_GameController* controller = SDL_GameControllerOpen(index);
+        if (controller) {
+            pads.push_back(controller);
+        } else if (verbose) {
+            fprintf(stderr, "[controller] Could not open mapped controller %d: %s\n",
+                    index, SDL_GetError());
         }
+        return;
+    }
+
+    // Older SDL builds may not have a mapping for PlayStation or generic pads.
+    SDL_Joystick* joystick = SDL_JoystickOpen(index);
+    if (joystick) {
+        rawPads.push_back(joystick);
+    } else if (verbose) {
+        fprintf(stderr, "[controller] Could not open raw joystick %d: %s\n",
+                index, SDL_GetError());
+    }
+}
+
+static void openAllPads(bool verbose = false) {
+    for (int i = 0; i < SDL_NumJoysticks(); ++i) {
+        openControllerDevice(i, verbose);
     }
 }
 
@@ -256,7 +278,7 @@ int main(int argc, char** argv) {
     }
     // Detect controllers that were already connected before LivingDeck started.
     // SDL_CONTROLLERDEVICEADDED only covers controllers plugged in afterwards.
-    openFirstPad();
+    openAllPads(true);
     std::error_code themeEc;
     std::filesystem::create_directories(themesPath, themeEc);
     auto seedTheme = [&](const char* filename, const char* jsonText) {
@@ -479,7 +501,7 @@ int main(int argc, char** argv) {
 
     while (running) {
         // Rescan as a fallback in case the platform/SDL build misses a hot-plug event.
-        openFirstPad();
+        openAllPads();
         if (launchedPid > 0 && childFinished(launchedPid)) {
             launchedPid = -1;
             SDL_ShowWindow(win);
@@ -671,21 +693,27 @@ int main(int argc, char** argv) {
                     break;
                 case SDL_CONTROLLERDEVICEADDED:
                 case SDL_JOYDEVICEADDED:
-                    openFirstPad();
+                    openAllPads(true);
                     break;
                 case SDL_CONTROLLERDEVICEREMOVED:
-                    if (pad && e.cdevice.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad))) {
-                        SDL_GameControllerClose(pad);
-                        pad = nullptr;
-                        openFirstPad();
+                    for (auto it = pads.begin(); it != pads.end(); ++it) {
+                        if (e.cdevice.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(*it))) {
+                            SDL_GameControllerClose(*it);
+                            pads.erase(it);
+                            openAllPads(true);
+                            break;
+                        }
                     }
                     break;
                 case SDL_JOYDEVICEREMOVED:
-                    if (rawPad && e.jdevice.which == SDL_JoystickInstanceID(rawPad)) {
-                        SDL_JoystickClose(rawPad);
-                        rawPad = nullptr;
-                        stickX = stickY = 0;
-                        openFirstPad();
+                    for (auto it = rawPads.begin(); it != rawPads.end(); ++it) {
+                        if (e.jdevice.which == SDL_JoystickInstanceID(*it)) {
+                            SDL_JoystickClose(*it);
+                            rawPads.erase(it);
+                            stickX = stickY = 0;
+                            openAllPads(true);
+                            break;
+                        }
                     }
                     break;
                 case SDL_CONTROLLERBUTTONDOWN:
@@ -712,8 +740,8 @@ int main(int argc, char** argv) {
                     if (axis != SDL_CONTROLLER_AXIS_LEFTX && axis != SDL_CONTROLLER_AXIS_LEFTY) break;
                     int v = e.caxis.value > 16000 ? 1 : (e.caxis.value < -16000 ? -1 : 0);
                     int& state = (axis == SDL_CONTROLLER_AXIS_LEFTX) ? stickX : stickY;
-                    if (v != state) {
-                        state = v;
+                        if (v != state) {
+                            state = v;
                         if (v != 0) {
                             if (axis == SDL_CONTROLLER_AXIS_LEFTX) press(v < 0 ? Btn::Left : Btn::Right);
                             else press(v < 0 ? Btn::Up : Btn::Down);
@@ -722,7 +750,7 @@ int main(int argc, char** argv) {
                     break;
                 }
                 case SDL_JOYBUTTONDOWN:
-                    if (rawPad && e.jbutton.which == SDL_JoystickInstanceID(rawPad)) {
+                    if (!rawPads.empty() && isOpen(e.jbutton.which)) {
                         switch (e.jbutton.button) {
                             case 0: press(Btn::A); break;
                             case 1: press(Btn::B); break;
@@ -739,7 +767,7 @@ int main(int argc, char** argv) {
                     }
                     break;
                 case SDL_JOYHATMOTION:
-                    if (rawPad && e.jhat.which == SDL_JoystickInstanceID(rawPad) &&
+                    if (!rawPads.empty() && isOpen(e.jhat.which) &&
                         e.jhat.hat == 0) {
                         if (e.jhat.value & SDL_HAT_LEFT) press(Btn::Left);
                         else if (e.jhat.value & SDL_HAT_RIGHT) press(Btn::Right);
@@ -748,7 +776,7 @@ int main(int argc, char** argv) {
                     }
                     break;
                 case SDL_JOYAXISMOTION:
-                    if (rawPad && e.jaxis.which == SDL_JoystickInstanceID(rawPad) &&
+                    if (!rawPads.empty() && isOpen(e.jaxis.which) &&
                         (e.jaxis.axis == 0 || e.jaxis.axis == 1)) {
                         const int v = e.jaxis.value > 16000 ? 1 :
                                       (e.jaxis.value < -16000 ? -1 : 0);
@@ -956,8 +984,8 @@ int main(int argc, char** argv) {
 
     for (auto& l : labels) freeTileLabel(l);
     if (font) TTF_CloseFont(font);
-    if (pad) SDL_GameControllerClose(pad);
-    if (rawPad) SDL_JoystickClose(rawPad);
+    for (auto* controller : pads) SDL_GameControllerClose(controller);
+    for (auto* joystick : rawPads) SDL_JoystickClose(joystick);
     if (wallpaperTex) SDL_DestroyTexture(wallpaperTex);
     clearSlideshowNext();
     clearWallpaperAnimation();
