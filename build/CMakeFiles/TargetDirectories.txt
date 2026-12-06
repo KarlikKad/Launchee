@@ -1,0 +1,7 @@
+/home/karelk/Projekty/app launcher/rev 31/launcher/build/CMakeFiles/launcher.dir
+/home/karelk/Projekty/app launcher/rev 31/launcher/build/CMakeFiles/edit_cache.dir
+/home/karelk/Projekty/app launcher/rev 31/launcher/build/CMakeFiles/rebuild_cache.dir
+/home/karelk/Projekty/app launcher/rev 31/launcher/build/CMakeFiles/list_install_components.dir
+/home/karelk/Projekty/app launcher/rev 31/launcher/build/CMakeFiles/install.dir
+/home/karelk/Projekty/app launcher/rev 31/launcher/build/CMakeFiles/install/local.dir
+/home/karelk/Projekty/app launcher/rev 31/launcher/build/CMakeFiles/install/strip.dir

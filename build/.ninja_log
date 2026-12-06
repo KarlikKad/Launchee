@@ -1,0 +1,12 @@
+# ninja log v7
+1	327	1796558000529595496	CMakeFiles/launcher.dir/src/launch.cpp.o	2f1c37c0e155b9eb
+2	687	1796558000530670225	CMakeFiles/launcher.dir/src/textfit.cpp.o	f79d78d6e655afcf
+2	1052	1796558000530495979	CMakeFiles/launcher.dir/src/icons.cpp.o	9ed31b49f738d50a
+2	1180	1796558000530156366	CMakeFiles/launcher.dir/src/screens.cpp.o	67eda92c85d3e6d0
+1	1244	1796558000529851996	CMakeFiles/launcher.dir/src/ui.cpp.o	2abe03c165d0db57
+1	1246	1796558000529975509	CMakeFiles/launcher.dir/src/filebrowser.cpp.o	210316c2698e75d4
+2	2062	1796558000530278395	CMakeFiles/launcher.dir/src/settings.cpp.o	8f1f56ce2cb21ad
+1	2304	1796558000529733424	CMakeFiles/launcher.dir/src/config.cpp.o	e55593fd00de20f8
+2	2642	1796558000530414936	CMakeFiles/launcher.dir/src/installed.cpp.o	4e41fd0f870b523b
+1	3237	1796558000528214460	CMakeFiles/launcher.dir/src/main.cpp.o	9890d738df447486
+3237	3299	1796558003764211068	launcher	a4de17f19030f5c9
