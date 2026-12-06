@@ -1,0 +1,56 @@
+# Launcher
+
+A fullscreen, controller-friendly Linux app launcher built with C++17 and SDL2.
+
+## Features
+
+- Keyboard and gamepad navigation
+- Binary, AppImage, Flatpak, and Snap applications
+- Add, edit, and remove apps from inside the launcher
+- Themes, wallpapers, animated GIF/WEBP wallpapers, and slideshow folders
+- App icons and configurable tile layouts
+- Portable AppImage packaging
+
+## Dependencies
+
+- CMake
+- Ninja
+- SDL2
+- SDL2_ttf
+- SDL2_image
+- nlohmann-json
+
+On Ubuntu/Debian:
+
+```bash
+sudo apt install build-essential cmake ninja-build \
+  libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev nlohmann-json3-dev
+```
+
+## Build
+
+```bash
+cmake -S . -B build -G Ninja
+cmake --build build
+./build/launcher
+```
+
+The optional AppImage build uses Docker:
+
+```bash
+./build-appimage.sh
+```
+
+## Configuration
+
+The launcher stores app and user settings in:
+
+```text
+~/.config/launcher/
+```
+
+Apps can be added from the launcher UI. No manual configuration is required.
+
+## License
+
+This project is open source. Licensing details will be added in a future revision.
