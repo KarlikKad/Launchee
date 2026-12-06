@@ -93,6 +93,10 @@ chmod +x LivingDeck-*-x86_64.AppImage
 ./LivingDeck-*-x86_64.AppImage
 ```
 
+AppImages from future releases will include update information and a matching
+`.zsync` file. With [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate)
+installed, you can use it to download only the changed parts of a newer release.
+
 For a Debian/Ubuntu package, open the downloaded `.deb` with your software
 installer, or install it from a terminal with `sudo apt install ./livingdeck_*.deb`.
 For Fedora, open the `.rpm` with the software installer, or use

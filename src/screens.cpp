@@ -19,6 +19,7 @@ struct Panel {
     int footerTop;             // y of the first footer line
     int lineSkip;
     std::vector<std::string> footerLines;
+    SDL_Color muted;
 };
 
 Panel beginPanel(const Gfx& g, const Theme& theme, const std::string& title, int rowCount, const std::string& footerText) {
@@ -38,7 +39,8 @@ Panel beginPanel(const Gfx& g, const Theme& theme, const std::string& title, int
     SDL_Rect rect{(g.w - pw) / 2, std::max(0, (g.h - ph) / 2), pw, ph};
     fillRect(g, rect, theme.tile);
     drawText(g, title, g.w / 2, rect.y + th, theme.accent, true);
-    return Panel{rect, th, rowStep - gap, rowStep, rect.y + rowsTop, rect.y + footerTop, lineSkip, lines};
+    return Panel{rect, th, rowStep - gap, rowStep, rect.y + rowsTop,
+                 rect.y + footerTop, lineSkip, lines, theme.muted};
 }
 
 void menuRow(const Gfx& g, const Theme& theme, const Panel& p, bool selected, const std::string& label, int index) {
@@ -50,7 +52,7 @@ void menuRow(const Gfx& g, const Theme& theme, const Panel& p, bool selected, co
 
 void footer(const Gfx& g, const Panel& p) {
     for (size_t i = 0; i < p.footerLines.size(); ++i)
-        drawText(g, p.footerLines[i], g.w / 2, p.footerTop + (int)i * p.lineSkip, SDL_Color{200, 200, 215, 255}, true);
+        drawText(g, p.footerLines[i], g.w / 2, p.footerTop + (int)i * p.lineSkip, p.muted, true);
 }
 
 }  // namespace
@@ -338,7 +340,7 @@ void AppListScreen::draw(const Gfx& g, const Theme& theme) const {
     Panel p = beginPanel(g, theme, mode == Mode::Edit ? "Edit app" : "Delete app", n == 0 ? 1 : std::min(n, 3),
                          mode == Mode::Edit ? "A edit selected app    B back" : "A delete selected app    B back");
     if (n == 0) {
-        drawText(g, "No apps yet", g.w / 2, p.rowsTop + (p.rowH - p.th) / 2, SDL_Color{255, 255, 255, 255}, true);
+        drawText(g, "No apps yet", g.w / 2, p.rowsTop + (p.rowH - p.th) / 2, theme.foreground, true);
     } else {
         const int sel = std::min(row, n - 1);
         const int visible = std::min(n, 3);

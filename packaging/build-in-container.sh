@@ -23,6 +23,7 @@ for lib in libpng16.so.16 libjpeg.so.8 libwebp.so.7; do
 done
 
 export LINUXDEPLOY_OUTPUT_VERSION="$(cat packaging/VERSION)"
+export LDAI_UPDATE_INFORMATION="gh-releases-zsync|KarlikKad|LivingDeck|latest|LivingDeck-*-x86_64.AppImage.zsync"
 linuxdeploy --appdir AppDir \
     --desktop-file packaging/livingdeck.desktop \
     --icon-file packaging/livingdeck.png \
@@ -30,6 +31,10 @@ linuxdeploy --appdir AppDir \
     --output appimage
 
 mkdir -p dist
-find . -maxdepth 1 -name '*.AppImage' -exec mv -f {} dist/ \;
+find . -maxdepth 1 \( -name '*.AppImage' -o -name '*.AppImage.zsync' \) -exec mv -f {} dist/ \;
+if ! compgen -G "dist/*.AppImage.zsync" >/dev/null; then
+    echo "Expected AppImage zsync update metadata was not generated" >&2
+    exit 1
+fi
 rm -rf AppDir build-appimage
 echo "Built:"; ls -l dist/

@@ -39,6 +39,10 @@ This is the working checklist for remaining release and maintenance tasks.
       help users discover LivingDeck without browsing the source repository;
       it links to the official release download rather than hosting files.
 - [ ] Document how to verify release artifact checksums and signatures.
+- [x] Embed GitHub Release zsync update information in new AppImages and publish
+      the `.zsync` sidecar.
+- [x] Start fresh installs with a light theme while preserving existing theme
+      selections and legacy theme-index settings.
 - [ ] Keep dependency versions, packaging metadata, and release notes current.
 
 ## Completed

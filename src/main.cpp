@@ -78,6 +78,17 @@ static void openAllPads(bool verbose = false) {
     }
 }
 
+static SDL_Color foregroundFor(SDL_Color tile) {
+    const int luminance = (299 * tile.r + 587 * tile.g + 114 * tile.b) / 1000;
+    return luminance >= 150 ? SDL_Color{28, 32, 43, 255}
+                            : SDL_Color{245, 245, 248, 255};
+}
+
+static SDL_Color mutedFor(SDL_Color foreground) {
+    return foreground.r < 128 ? SDL_Color{82, 88, 102, 255}
+                              : SDL_Color{190, 194, 207, 255};
+}
+
 #include <nlohmann/json.hpp>
 
 static std::vector<Theme> loadThemes(const std::filesystem::path& folder) {
@@ -96,11 +107,22 @@ static std::vector<Theme> loadThemes(const std::filesystem::path& folder) {
                 return SDL_Color{clamp(v.at(0).get<int>()), clamp(v.at(1).get<int>()),
                                   clamp(v.at(2).get<int>()), 255};
             };
+            const SDL_Color background = rgb(j.at("background"));
+            const SDL_Color tile = rgb(j.at("tile"));
+            const SDL_Color foreground = foregroundFor(tile);
             result.push_back(Theme{j.value("name", item.path().stem().string()),
-                                   rgb(j.at("background")), rgb(j.at("tile")), rgb(j.at("accent"))});
+                                   background, tile, rgb(j.at("accent")),
+                                   foreground, mutedFor(foreground)});
         } catch (...) { /* Ignore malformed custom theme files. */ }
     }
-    std::sort(result.begin(), result.end(), [](const Theme& a, const Theme& b) { return a.name < b.name; });
+    // Keep the new built-in theme out of the old alphabetical sequence so legacy
+    // numeric theme indices continue to refer to the same themes after upgrade.
+    std::sort(result.begin(), result.end(), [](const Theme& a, const Theme& b) {
+        const bool aDefault = a.name == "LivingDeck Light";
+        const bool bDefault = b.name == "LivingDeck Light";
+        if (aDefault != bDefault) return !aDefault;
+        return a.name < b.name;
+    });
     return result;
 }
 
@@ -114,7 +136,7 @@ static void drawGearButton(SDL_Renderer* ren, const Theme& theme, int w, bool ac
     const int points = 32;
     const double pi = 3.14159265358979323846;
     const int outer = 22, inner = 17;
-    SDL_Color fg = active ? theme.accent : SDL_Color{235, 238, 248, 255};
+    SDL_Color fg = active ? theme.accent : theme.foreground;
     SDL_SetRenderDrawColor(ren, fg.r, fg.g, fg.b, 255);
 
     // A crisp, symmetric cog silhouette: eight square-ish teeth and a central bore.
@@ -288,9 +310,17 @@ int main(int argc, char** argv) {
     seedTheme("midnight.json", R"({"name":"Midnight","background":[16,16,22],"tile":[48,52,68],"accent":[105,145,255]})");
     seedTheme("ocean.json", R"({"name":"Ocean","background":[8,22,36],"tile":[22,67,91],"accent":[60,205,220]})");
     seedTheme("violet.json", R"({"name":"Violet","background":[24,15,32],"tile":[68,38,82],"accent":[205,125,255]})");
+    seedTheme("livingdeck-light.json", R"({"name":"LivingDeck Light","background":[239,242,248],"tile":[250,251,253],"accent":[43,91,164]})");
     std::vector<Theme> themes = loadThemes(themesPath);
-    if (themes.empty()) themes.push_back(Theme{"Midnight", {16,16,22,255}, {48,52,68,255}, {105,145,255,255}});
+    if (themes.empty()) {
+        const SDL_Color tile{250, 251, 253, 255};
+        const SDL_Color foreground = foregroundFor(tile);
+        themes.push_back(Theme{"LivingDeck Light", {239, 242, 248, 255}, tile,
+                               {43, 91, 164, 255}, foreground, mutedFor(foreground)});
+    }
     int themeIndex = 0;
+    for (int i = 0; i < (int)themes.size(); ++i)
+        if (themes[i].name == "LivingDeck Light") themeIndex = i;
     int keyboardLayout = 0;  // 0 QWERTY, 1 QWERTZ, 2 ABCD
     WallpaperSettings wallpaper;
     bool settingsBroken = false;
@@ -337,7 +367,16 @@ int main(int argc, char** argv) {
         for (int i = 0; i < (int)themes.size(); ++i)
             if (themes[i].name == saved.theme) themeIndex = i;
         const bool legacy = !settingsBroken && saved.legacyThemeIndex >= 0;
-        if (legacy && saved.legacyThemeIndex < (int)themes.size()) themeIndex = saved.legacyThemeIndex;
+        if (legacy) {
+            int oldIndex = 0;
+            for (int i = 0; i < (int)themes.size(); ++i) {
+                if (themes[i].name == "LivingDeck Light") continue;
+                if (oldIndex++ == saved.legacyThemeIndex) {
+                    themeIndex = i;
+                    break;
+                }
+            }
+        }
         if (legacy) saveSettings();  // rewrite the old two-number file in the new format
     }
 
@@ -967,7 +1006,7 @@ int main(int argc, char** argv) {
         drawGearButton(ren, theme, w, !screens.empty() || gearFocused);
         if (!form && screens.empty())
             drawHint(g, "A launch    Y edit    Up / Tab focus gear    A / X open settings    Back quit", w * 9 / 10,
-                     h - h / 30, true, SDL_Color{190, 190, 210, 255});
+                     h - h / 30, true, theme.muted);
 
         // Menus and forms fade in and slide up when they open (and again when another one replaces them).
         {
@@ -994,7 +1033,7 @@ int main(int argc, char** argv) {
         else if (!screens.empty()) screens.back()->draw(g, theme);
         setUiTransition(1.f, 0, 1.f);
         if (SDL_GetTicks() < statusUntil)
-            drawText(g, status, w / 2, h / 30, SDL_Color{255, 220, 120, 255}, true, true);
+            drawText(g, status, w / 2, h / 30, theme.foreground, true, true);
         SDL_RenderPresent(ren);
     }
 

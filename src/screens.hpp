@@ -22,6 +22,8 @@ struct Theme {
     SDL_Color background;
     SDL_Color tile;
     SDL_Color accent;
+    SDL_Color foreground{245, 245, 248, 255};
+    SDL_Color muted{190, 194, 207, 255};
 };
 
 // What the settings screens need from the main program.
