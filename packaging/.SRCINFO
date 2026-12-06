@@ -1,0 +1,17 @@
+pkgbase = livingdeck
+	pkgdesc = Fullscreen, controller-friendly Linux app launcher
+	pkgver = 0.2.2
+	pkgrel = 1
+	url = https://github.com/KarlikKad/LivingDeck
+	arch = x86_64
+	license = MIT
+	makedepends = cmake
+	makedepends = ninja
+	depends = sdl2
+	depends = sdl2_image
+	depends = sdl2_ttf
+	depends = nlohmann-json
+	source = livingdeck-0.2.2.tar.gz::https://github.com/KarlikKad/LivingDeck/archive/refs/tags/v0.2.2.tar.gz
+	sha256sums = 16f74b856a95c52fa28859453c8076965c0c45c1e09ba0ee33791676097a0831
+
+pkgname = livingdeck

@@ -8,7 +8,7 @@ license=('MIT')
 depends=('sdl2' 'sdl2_image' 'sdl2_ttf' 'nlohmann-json')
 makedepends=('cmake' 'ninja')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/KarlikKad/LivingDeck/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('16f74b856a95c52fa28859453c8076965c0c45c1e09ba0ee33791676097a0831')
 
 build() {
     cmake -S "LivingDeck-$pkgver" -B build -G Ninja \
