@@ -91,6 +91,25 @@ The launcher stores app and user settings in:
 ```
 
 Apps can be added from the launcher UI. No manual configuration is required.
+The app list is stored as JSON in `apps.json`. If the file contains invalid JSON
+or invalid app fields, LivingDeck reports the problem and leaves the file and
+current app list untouched so the data can be repaired without losing entries.
+
+Example:
+
+```json
+{
+  "apps": [
+    {
+      "name": "Text Editor",
+      "type": "binary",
+      "target": "/usr/bin/gedit",
+      "args": [],
+      "icon": ""
+    }
+  ]
+}
+```
 
 ## License
 

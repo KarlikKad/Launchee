@@ -1,0 +1,85 @@
+#include "config.hpp"
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <unistd.h>
+
+namespace fs = std::filesystem;
+
+static void require(bool condition, const std::string& message) {
+    if (!condition) throw std::runtime_error(message);
+}
+
+static void writeFile(const fs::path& path, const std::string& contents) {
+    std::ofstream out(path);
+    out << contents;
+    require(static_cast<bool>(out), "failed to write test fixture");
+}
+
+static std::string readFile(const fs::path& path) {
+    std::ifstream in(path);
+    return std::string(std::istreambuf_iterator<char>(in), {});
+}
+
+int main() {
+    const fs::path root = fs::temp_directory_path() /
+        ("livingdeck-config-tests-" + std::to_string(getpid()));
+    fs::remove_all(root);
+    fs::create_directories(root);
+    setenv("XDG_CONFIG_HOME", root.c_str(), 1);
+
+    try {
+        const fs::path path = configFilePath();
+        std::string error;
+        std::vector<App> apps;
+
+        require(loadApps(apps, error), "missing config should load: " + error);
+        require(apps.empty(), "missing config should start with an empty app list");
+        require(fs::exists(path), "missing config should be created");
+
+        const std::string valid =
+            R"({"apps":[{"name":"Editor","type":"binary","target":"/usr/bin/editor","args":["--safe"],"icon":"editor"}]})";
+        writeFile(path, valid);
+        require(loadApps(apps, error), "valid config should load: " + error);
+        require(apps.size() == 1, "valid app should be loaded");
+        require(apps[0].name == "Editor" && apps[0].target == "/usr/bin/editor",
+                "valid app fields should be retained");
+        require(apps[0].args.size() == 1 && apps[0].args[0] == "--safe",
+                "valid arguments should be retained");
+
+        const std::vector<App> previous = apps;
+        const std::vector<std::string> invalidConfigs = {
+            R"({"apps":[)",
+            R"([])",
+            R"({"apps":{}})",
+            R"({"apps":[{"name":"Missing target"}]})",
+            R"({"apps":[{"name":"Bad args","target":"app","args":"not-an-array"}]})",
+            R"({"apps":[{"name":"Bad arg item","target":"app","args":[7]}]})",
+            R"({"apps":[{"name":"Unknown type","target":"app","type":"unknown"}]})",
+            R"({"apps":[{"name":"Empty name","target":"app"},{"name":"","target":"other"}]})"
+        };
+        for (const auto& invalid : invalidConfigs) {
+            writeFile(path, invalid);
+            error.clear();
+            require(!loadApps(apps, error), "invalid config should be rejected");
+            require(!error.empty(), "invalid config should provide an error");
+            require(apps.size() == previous.size() && apps[0].name == previous[0].name,
+                    "invalid config must not partially replace the loaded app list");
+            require(readFile(path) == invalid, "invalid config file must not be overwritten");
+        }
+
+        fs::remove_all(root);
+        std::cout << "Config JSON tests passed\n";
+        return 0;
+    } catch (const std::exception& e) {
+        fs::remove_all(root);
+        std::cerr << "Config JSON test failed: " << e.what() << '\n';
+        return 1;
+    }
+}

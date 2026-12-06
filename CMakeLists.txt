@@ -41,3 +41,10 @@ if(LIVINGDECK_STATIC_STDLIB)
 endif()
 
 install(TARGETS livingdeck RUNTIME DESTINATION bin)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(config_tests tests/config_tests.cpp src/config.cpp)
+  target_include_directories(config_tests PRIVATE src)
+  add_test(NAME config_tests COMMAND config_tests)
+endif()

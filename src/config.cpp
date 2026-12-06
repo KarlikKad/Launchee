@@ -75,29 +75,80 @@ bool saveApps(const std::vector<App>& apps, std::string& error) {
 }
 
 bool loadApps(std::vector<App>& apps, std::string& error) {
-    apps.clear();
     fs::path p = configFilePath();
     std::error_code ec;
-    if (!fs::exists(p, ec)) {
+    const bool exists = fs::exists(p, ec);
+    if (ec) {
+        error = "config error in " + p.string() + ": cannot check file: " + ec.message();
+        return false;
+    }
+    if (!exists) {
         // Start with an empty launcher. Apps are added through the UI.
-        return saveApps(apps, error);
+        std::vector<App> empty;
+        if (!saveApps(empty, error)) return false;
+        apps.clear();
+        return true;
     }
     try {
         std::ifstream f(p);
+        if (!f) {
+            error = "config error in " + p.string() + ": cannot open file";
+            return false;
+        }
         json j = json::parse(f);
-        for (const auto& item : j.at("apps")) {
+        if (!j.is_object() || !j.contains("apps") || !j["apps"].is_array()) {
+            error = "config error in " + p.string() + ": expected an object containing an 'apps' array";
+            return false;
+        }
+
+        std::vector<App> loaded;
+        size_t index = 0;
+        for (const auto& item : j["apps"]) {
+            const std::string prefix = "config error in " + p.string() +
+                                       ": apps[" + std::to_string(index) + "] ";
+            if (!item.is_object() ||
+                !item.contains("name") || !item["name"].is_string() ||
+                !item.contains("target") || !item["target"].is_string()) {
+                error = prefix + "must be an object with string 'name' and 'target' fields";
+                return false;
+            }
             App a;
             a.name = item.at("name").get<std::string>();
             a.target = item.at("target").get<std::string>();
+            if (a.name.empty() || a.target.empty()) {
+                error = prefix + "'name' and 'target' must not be empty";
+                return false;
+            }
+
             std::string t = item.value("type", "binary");
             if (!parseType(t, a.type)) {
-                fprintf(stderr, "config: unknown type '%s' for '%s', skipping\n", t.c_str(), a.name.c_str());
-                continue;
+                error = prefix + "has unknown app type '" + t + "'";
+                return false;
             }
-            a.args = item.value("args", std::vector<std::string>{});
-            a.icon = item.value("icon", "");
-            apps.push_back(std::move(a));
+            if (item.contains("args")) {
+                if (!item["args"].is_array()) {
+                    error = prefix + "'args' must be an array of strings";
+                    return false;
+                }
+                for (const auto& arg : item["args"]) {
+                    if (!arg.is_string()) {
+                        error = prefix + "'args' must contain only strings";
+                        return false;
+                    }
+                    a.args.push_back(arg.get<std::string>());
+                }
+            }
+            if (item.contains("icon")) {
+                if (!item["icon"].is_string()) {
+                    error = prefix + "'icon' must be a string";
+                    return false;
+                }
+                a.icon = item["icon"].get<std::string>();
+            }
+            loaded.push_back(std::move(a));
+            ++index;
         }
+        apps.swap(loaded);
         return true;
     } catch (const std::exception& e) {
         error = "config error in " + p.string() + ": " + e.what();
