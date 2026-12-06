@@ -73,15 +73,35 @@ rpmbuild -ba ~/rpmbuild/SPECS/livingdeck.spec
 
 ## Packages
 
-GitHub Actions builds four formats and publishes them in the GitHub Releases
-section when a version tag is pushed:
+### Download LivingDeck
+
+**[Open the latest LivingDeck release and choose the package for your Linux distribution](https://github.com/KarlikKad/LivingDeck/releases/latest).**
+
+You do not need to clone the source code or use the command line to download a
+package. Choose one file from the release:
 
 - Arch Linux: `.pkg.tar.zst`
 - Debian/Ubuntu: `.deb`
 - Fedora/RHEL-based distributions: `.rpm`
-- Other distributions: portable `.AppImage`
+- Most other distributions: portable `.AppImage`
 
-Create a release tag such as `v0.2.2` to trigger the package workflow.
+For an AppImage, download the `.AppImage` file, allow it to run in your file
+manager's Properties/Permissions dialog, then double-click it. Alternatively:
+
+```bash
+chmod +x LivingDeck-*-x86_64.AppImage
+./LivingDeck-*-x86_64.AppImage
+```
+
+For a Debian/Ubuntu package, open the downloaded `.deb` with your software
+installer, or install it from a terminal with `sudo apt install ./livingdeck_*.deb`.
+For Fedora, open the `.rpm` with the software installer, or use
+`sudo dnf install ./livingdeck-*.rpm`. On Arch Linux, install the `.pkg.tar.zst`
+with `sudo pacman -U ./livingdeck-*.pkg.tar.zst`.
+
+The package workflow builds all four formats and publishes them on the latest
+release whenever a version tag is pushed. For source code and project details,
+see the [LivingDeck repository](https://github.com/KarlikKad/LivingDeck).
 
 ## Configuration
 

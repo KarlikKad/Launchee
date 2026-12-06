@@ -35,6 +35,9 @@ This is the working checklist for remaining release and maintenance tasks.
 ## Distribution and maintenance
 
 - [ ] Evaluate Flathub packaging and sandbox permissions.
+- [ ] Submit the AppImage to the AppImageHub community catalog. Its listing can
+      help users discover LivingDeck without browsing the source repository;
+      it links to the official release download rather than hosting files.
 - [ ] Document how to verify release artifact checksums and signatures.
 - [ ] Keep dependency versions, packaging metadata, and release notes current.
 
