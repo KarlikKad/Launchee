@@ -1,0 +1,91 @@
+#include "settings.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+#include <unistd.h>
+
+namespace fs = std::filesystem;
+
+static void require(bool condition, const std::string& message) {
+    if (!condition) throw std::runtime_error(message);
+}
+
+static void writeFile(const fs::path& path, const std::string& contents) {
+    std::ofstream out(path);
+    out << contents;
+    require(static_cast<bool>(out), "failed to write test fixture");
+}
+
+static std::string readFile(const fs::path& path) {
+    std::ifstream in(path);
+    return std::string(std::istreambuf_iterator<char>(in), {});
+}
+
+int main() {
+    const fs::path root = fs::temp_directory_path() /
+        ("livingdeck-settings-tests-" + std::to_string(getpid()));
+    fs::remove_all(root);
+    fs::create_directories(root);
+    const fs::path path = root / "settings.json";
+
+    try {
+        UserSettings settings;
+        std::string error;
+        require(loadUserSettings(path, settings, error), "missing settings should use defaults");
+        require(settings.keyboardLayout == 0 && settings.tileLayout == "rows",
+                "missing settings should return default values");
+        require(!fs::exists(path), "loading missing settings must not create a file");
+
+        const std::string valid =
+            R"({"theme":"Ocean","keyboardLayout":"qwertz","wallpaperDim":55,"showIcons":false,"tileOpacity":75,"tileLayout":"grid","animations":"fast"})";
+        writeFile(path, valid);
+        require(loadUserSettings(path, settings, error), "valid settings should load: " + error);
+        require(settings.theme == "Ocean" && settings.keyboardLayout == 1,
+                "string settings fields should load");
+        require(settings.wallpaperDim == 55 && !settings.showIcons &&
+                settings.tileOpacity == 75 && settings.tileLayout == "grid" &&
+                settings.animations == "fast", "typed settings values should load");
+
+        const UserSettings previous = settings;
+        const std::vector<std::string> invalidSettings = {
+            "{",
+            "[]",
+            R"({"theme":3})",
+            R"({"keyboardLayout":"dvorak"})",
+            R"({"wallpaperDim":"dark"})",
+            R"({"showIcons":"no"})",
+            R"({"tileOpacity":false})",
+            R"({"tileLayout":"diagonal"})",
+            R"({"animations":"instant"})",
+            ""
+        };
+        for (const auto& invalid : invalidSettings) {
+            writeFile(path, invalid);
+            error.clear();
+            require(!loadUserSettings(path, settings, error), "invalid settings should be rejected");
+            require(!error.empty(), "invalid settings should report an error");
+            require(settings.theme == previous.theme &&
+                    settings.keyboardLayout == previous.keyboardLayout &&
+                    settings.tileOpacity == previous.tileOpacity,
+                    "invalid settings must not partially replace current settings");
+            require(readFile(path) == invalid, "invalid settings file must not be overwritten");
+        }
+
+        writeFile(path, "2\n1\n");
+        require(loadUserSettings(path, settings, error), "legacy settings should still load");
+        require(settings.legacyThemeIndex == 2 && settings.keyboardLayout == 1,
+                "legacy theme and keyboard values should be preserved");
+
+        fs::remove_all(root);
+        std::cout << "Settings JSON tests passed\n";
+        return 0;
+    } catch (const std::exception& e) {
+        fs::remove_all(root);
+        std::cerr << "Settings JSON test failed: " << e.what() << '\n';
+        return 1;
+    }
+}

@@ -19,5 +19,8 @@ struct UserSettings {
     std::string tileLayout = "rows";  // "rows" (two rows, scroll sideways) or "grid" (scroll down)
 };
 
-UserSettings loadUserSettings(const std::filesystem::path& path);
+// Missing files load as defaults. Invalid JSON returns false, sets `error`,
+// and leaves `settings` unchanged. The legacy two-number format is supported.
+bool loadUserSettings(const std::filesystem::path& path, UserSettings& settings,
+                      std::string& error);
 bool saveUserSettings(const std::filesystem::path& path, const UserSettings& s);

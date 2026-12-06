@@ -1,0 +1,54 @@
+# LivingDeck project checklist
+
+This is the working checklist for remaining release and maintenance tasks.
+
+## Next up
+
+- [ ] Add a safe recovery/repair path for invalid `apps.json` and `settings.json`
+      (for example, preserve a timestamped backup and explain how to restore it).
+- [ ] Add CI checks that build the app and run the JSON tests on every pull request.
+- [ ] Test the current multi-controller behavior with physical controllers,
+      including disconnect/reconnect, mixed mapped/unmapped devices, and AppImage.
+- [ ] Review and publish an Arch User Repository (AUR) package.
+- [ ] Add AppStream metadata (application ID, summary, categories, launchable,
+      license, screenshots, and release information).
+
+## Reliability and testing
+
+- [ ] Add tests for settings changes, legacy settings migration, and save failures.
+- [ ] Add tests for app configuration saving and filesystem error handling.
+- [ ] Exercise malformed theme JSON and report skipped theme files clearly.
+- [ ] Add CI build/test jobs for Arch, Debian, Fedora, and the AppImage.
+- [ ] Check package contents and dependencies in CI, including desktop file and icon.
+- [ ] Document supported SDL controller mappings and any known limitations.
+
+## User experience
+
+- [ ] Add configurable controller bindings and a way to restore defaults.
+- [ ] Improve analog-stick dead-zone and repeat behavior.
+- [ ] Add app search/filter, favorites, and user-controlled ordering.
+- [ ] Make launch failures easier to understand in the UI.
+- [ ] Add a first-run screen and explain how to add the first app.
+- [ ] Add an in-app version/about screen and update guidance.
+
+## Distribution and maintenance
+
+- [ ] Submit a CachyOS package request after the AUR package and user feedback
+      are in place.
+- [ ] Evaluate Flathub packaging and sandbox permissions.
+- [ ] Document how to verify release artifact checksums and signatures.
+- [ ] Keep dependency versions, packaging metadata, and release notes current.
+
+## Completed
+
+- [x] Build Arch, Debian, RPM, and AppImage release artifacts with GitHub Actions.
+- [x] Publish packages in GitHub Releases without debug-symbol packages.
+- [x] Use the MIT License and document it in the README.
+- [x] Support multiple controllers sharing the same cursor, including reconnects.
+- [x] Validate app-list JSON without discarding the previous list or overwriting
+      an invalid file.
+- [x] Add automated tests for app-list JSON validation.
+- [x] Reject invalid settings JSON and preserve existing settings in memory and
+      on disk.
+- [x] Keep support for the legacy two-number settings format.
+- [x] Add automated settings JSON tests.

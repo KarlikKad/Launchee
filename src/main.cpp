@@ -293,7 +293,14 @@ int main(int argc, char** argv) {
     int themeIndex = 0;
     int keyboardLayout = 0;  // 0 QWERTY, 1 QWERTZ, 2 ABCD
     WallpaperSettings wallpaper;
+    bool settingsBroken = false;
+    std::function<void(const std::string&)> setStatusLater;
     auto saveSettings = [&]() {
+        if (settingsBroken) {
+            if (setStatusLater)
+                setStatusLater("Settings JSON is invalid; repair settings.json before saving");
+            return;
+        }
         UserSettings out;
         out.theme = themes[themeIndex].name;
         out.keyboardLayout = keyboardLayout;
@@ -306,10 +313,18 @@ int main(int argc, char** argv) {
         out.tileLayout = tileStyle.layout == 1 ? "grid" : "rows";
         static const char* kAnimNames[] = {"off", "fast", "normal", "slow"};
         out.animations = kAnimNames[std::clamp(tileStyle.animation, 0, 3)];
-        saveUserSettings(settingsPath, out);
+        if (!saveUserSettings(settingsPath, out)) {
+            if (setStatusLater) setStatusLater("Could not save settings.json (see terminal)");
+            fprintf(stderr, "Could not save settings file: %s\n", settingsPath.c_str());
+        }
     };
     {
-        UserSettings saved = loadUserSettings(settingsPath);
+        UserSettings saved;
+        std::string settingsError;
+        if (!loadUserSettings(settingsPath, saved, settingsError)) {
+            settingsBroken = true;
+            fprintf(stderr, "%s\n", settingsError.c_str());
+        }
         keyboardLayout = saved.keyboardLayout;
         wallpaper.path = saved.wallpaper;
         wallpaper.slideshow = saved.wallpaperSlideshow;
@@ -321,7 +336,7 @@ int main(int argc, char** argv) {
         tileStyle.animation = saved.animations == "off" ? 0 : saved.animations == "fast" ? 1 : saved.animations == "slow" ? 3 : 2;
         for (int i = 0; i < (int)themes.size(); ++i)
             if (themes[i].name == saved.theme) themeIndex = i;
-        const bool legacy = saved.legacyThemeIndex >= 0;
+        const bool legacy = !settingsBroken && saved.legacyThemeIndex >= 0;
         if (legacy && saved.legacyThemeIndex < (int)themes.size()) themeIndex = saved.legacyThemeIndex;
         if (legacy) saveSettings();  // rewrite the old two-number file in the new format
     }
@@ -348,6 +363,7 @@ int main(int argc, char** argv) {
     int formIdx = -1;  // entry being edited, -1 when adding
 
     auto setStatus = [&](const std::string& s) { status = s; statusUntil = SDL_GetTicks() + 3500; };
+    setStatusLater = setStatus;
     auto persist = [&]() {
         if (configBroken) {
             setStatus("Config file has errors - change not saved (see terminal)");

@@ -94,6 +94,8 @@ Apps can be added from the launcher UI. No manual configuration is required.
 The app list is stored as JSON in `apps.json`. If the file contains invalid JSON
 or invalid app fields, LivingDeck reports the problem and leaves the file and
 current app list untouched so the data can be repaired without losing entries.
+The same protection applies to `settings.json`; invalid settings are reported
+and are not saved over until the file is repaired.
 
 Example:
 
@@ -115,3 +117,8 @@ Example:
 
 LivingDeck is released under the MIT License. See the [LICENSE](LICENSE) file
 for the complete license text.
+
+## Project checklist
+
+See [TODO.md](TODO.md) for planned testing, reliability, usability, and
+distribution work.
