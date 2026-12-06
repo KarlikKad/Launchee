@@ -47,7 +47,7 @@ jobs:
               sed -i "s/0.1.0/${VERSION}/" packaging/debian/changelog
               cp -r packaging/debian debian
               dpkg-buildpackage -us -uc -b
-              cp /tmp/*.deb /src/dist/
+              cp /tmp/launchee_*.deb /src/dist/
             '
       - uses: actions/upload-artifact@v4
         with:
@@ -75,7 +75,7 @@ jobs:
               su builder -c "makepkg --syncdeps --noconfirm --cleanbuild"
             '
           mkdir -p dist
-          cp packaging/*.pkg.tar.zst dist/
+          cp packaging/launchee-[0-9]*.pkg.tar.zst dist/
       - uses: actions/upload-artifact@v4
         with:
           name: arch
@@ -94,6 +94,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          gh release delete "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --yes || true
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "Launchee $GITHUB_REF_NAME" \
