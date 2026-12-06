@@ -34,13 +34,24 @@
 struct Layout { int cols, tileW, tileH, gap, x0, topPad; bool twoRows = false; };
 
 static SDL_GameController* pad = nullptr;
+static SDL_Joystick* rawPad = nullptr;
 
 static void openFirstPad() {
-    if (pad) return;
+    if (pad || rawPad) return;
     for (int i = 0; i < SDL_NumJoysticks(); ++i) {
         if (SDL_IsGameController(i)) {
             pad = SDL_GameControllerOpen(i);
             if (pad) break;
+        }
+    }
+    // Older SDL builds may not have a mapping for PlayStation or generic pads.
+    // Keep those devices usable through the raw joystick API as a fallback.
+    if (!pad) {
+        for (int i = 0; i < SDL_NumJoysticks(); ++i) {
+            if (!SDL_IsGameController(i)) {
+                rawPad = SDL_JoystickOpen(i);
+                if (rawPad) break;
+            }
         }
     }
 }
@@ -179,6 +190,8 @@ int main(int argc, char** argv) {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return 1;
     }
+    SDL_GameControllerEventState(SDL_ENABLE);
+    SDL_JoystickEventState(SDL_ENABLE);
     SDL_ShowCursor(SDL_DISABLE);
     IMG_Init(IMG_INIT_PNG | IMG_INIT_JPG | IMG_INIT_WEBP);
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");  // smooth wallpaper scaling
@@ -465,6 +478,8 @@ int main(int argc, char** argv) {
     rebuildLabels();  // after the settings (icons on/off) are known
 
     while (running) {
+        // Rescan as a fallback in case the platform/SDL build misses a hot-plug event.
+        openFirstPad();
         if (launchedPid > 0 && childFinished(launchedPid)) {
             launchedPid = -1;
             SDL_ShowWindow(win);
@@ -654,11 +669,22 @@ int main(int argc, char** argv) {
                         default: break;
                     }
                     break;
-                case SDL_CONTROLLERDEVICEADDED: openFirstPad(); break;
+                case SDL_CONTROLLERDEVICEADDED:
+                case SDL_JOYDEVICEADDED:
+                    openFirstPad();
+                    break;
                 case SDL_CONTROLLERDEVICEREMOVED:
                     if (pad && e.cdevice.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad))) {
                         SDL_GameControllerClose(pad);
                         pad = nullptr;
+                        openFirstPad();
+                    }
+                    break;
+                case SDL_JOYDEVICEREMOVED:
+                    if (rawPad && e.jdevice.which == SDL_JoystickInstanceID(rawPad)) {
+                        SDL_JoystickClose(rawPad);
+                        rawPad = nullptr;
+                        stickX = stickY = 0;
                         openFirstPad();
                     }
                     break;
@@ -695,6 +721,47 @@ int main(int argc, char** argv) {
                     }
                     break;
                 }
+                case SDL_JOYBUTTONDOWN:
+                    if (rawPad && e.jbutton.which == SDL_JoystickInstanceID(rawPad)) {
+                        switch (e.jbutton.button) {
+                            case 0: press(Btn::A); break;
+                            case 1: press(Btn::B); break;
+                            case 2: press(Btn::X); break;
+                            case 3: press(Btn::Y); break;
+                            case 4:
+                            case 5:
+                                if (!form && screens.empty()) gearFocused = !gearFocused;
+                                break;
+                            case 6: press(Btn::Back); break;
+                            case 7: press(Btn::Start); break;
+                            default: break;
+                        }
+                    }
+                    break;
+                case SDL_JOYHATMOTION:
+                    if (rawPad && e.jhat.which == SDL_JoystickInstanceID(rawPad) &&
+                        e.jhat.hat == 0) {
+                        if (e.jhat.value & SDL_HAT_LEFT) press(Btn::Left);
+                        else if (e.jhat.value & SDL_HAT_RIGHT) press(Btn::Right);
+                        else if (e.jhat.value & SDL_HAT_UP) press(Btn::Up);
+                        else if (e.jhat.value & SDL_HAT_DOWN) press(Btn::Down);
+                    }
+                    break;
+                case SDL_JOYAXISMOTION:
+                    if (rawPad && e.jaxis.which == SDL_JoystickInstanceID(rawPad) &&
+                        (e.jaxis.axis == 0 || e.jaxis.axis == 1)) {
+                        const int v = e.jaxis.value > 16000 ? 1 :
+                                      (e.jaxis.value < -16000 ? -1 : 0);
+                        int& state = e.jaxis.axis == 0 ? stickX : stickY;
+                        if (v != state) {
+                            state = v;
+                            if (v != 0) {
+                                if (e.jaxis.axis == 0) press(v < 0 ? Btn::Left : Btn::Right);
+                                else press(v < 0 ? Btn::Up : Btn::Down);
+                            }
+                        }
+                    }
+                    break;
                 default: break;
             }
         }
@@ -890,6 +957,7 @@ int main(int argc, char** argv) {
     for (auto& l : labels) freeTileLabel(l);
     if (font) TTF_CloseFont(font);
     if (pad) SDL_GameControllerClose(pad);
+    if (rawPad) SDL_JoystickClose(rawPad);
     if (wallpaperTex) SDL_DestroyTexture(wallpaperTex);
     clearSlideshowNext();
     clearWallpaperAnimation();

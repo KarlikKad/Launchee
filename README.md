@@ -80,7 +80,7 @@ section when a version tag is pushed:
 - Fedora/RHEL-based distributions: `.rpm`
 - Other distributions: portable `.AppImage`
 
-Create a release tag such as `v0.2.0` to trigger the package workflow.
+Create a release tag such as `v0.2.1` to trigger the package workflow.
 
 ## Configuration
 
