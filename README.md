@@ -63,9 +63,9 @@ To build an RPM package on Fedora:
 ```bash
 sudo dnf install rpm-build
 mkdir -p ~/rpmbuild/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
-tar --transform 's,^,livingdeck-0.1.0/,' \
+tar --transform 's,^,livingdeck-0.2.0/,' \
   --exclude=.git --exclude=build --exclude=dist \
-  -czf ~/rpmbuild/SOURCES/livingdeck-0.1.0.tar.gz .
+  -czf ~/rpmbuild/SOURCES/livingdeck-0.2.0.tar.gz .
 cp packaging/livingdeck.spec ~/rpmbuild/SPECS/
 rpmbuild -ba ~/rpmbuild/SPECS/livingdeck.spec
 ```
@@ -80,7 +80,7 @@ section when a version tag is pushed:
 - Fedora/RHEL-based distributions: `.rpm`
 - Other distributions: portable `.AppImage`
 
-Create a release tag such as `v0.1.0` to trigger the package workflow.
+Create a release tag such as `v0.2.0` to trigger the package workflow.
 
 ## Configuration
 
