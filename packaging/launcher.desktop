@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Launcher
+Comment=Fullscreen, controller-friendly app launcher
+Exec=launcher
+Icon=launcher
+Categories=Utility;
+Terminal=false

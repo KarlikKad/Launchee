@@ -1,0 +1,884 @@
+// Fullscreen launcher: tile grid, gamepad/keyboard navigation, in-app add/edit/delete.
+// Grid:  D-pad / left stick / arrows = move, A / Enter = launch,
+//        Y / F2 = edit selected, F5 = reload config, Back (Select) / Esc = quit.
+#include <SDL.h>
+#include <SDL_image.h>
+#include <SDL_ttf.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <cmath>
+#include <cstdio>
+#include <functional>
+#include <fstream>
+#include <filesystem>
+#include <memory>
+#include <set>
+#include <string>
+#include <vector>
+
+#include <unistd.h>
+#include <sys/types.h>
+
+#include "config.hpp"
+#include "icons.hpp"
+#include "launch.hpp"
+#include "nav.hpp"
+#include "screens.hpp"
+#include "settings.hpp"
+#include "textfit.hpp"
+#include "wallpaper.hpp"
+#include "ui.hpp"
+
+struct Layout { int cols, tileW, tileH, gap, x0, topPad; bool twoRows = false; };
+
+static SDL_GameController* pad = nullptr;
+
+static void openFirstPad() {
+    if (pad) return;
+    for (int i = 0; i < SDL_NumJoysticks(); ++i) {
+        if (SDL_IsGameController(i)) {
+            pad = SDL_GameControllerOpen(i);
+            if (pad) break;
+        }
+    }
+}
+
+#include <nlohmann/json.hpp>
+
+static std::vector<Theme> loadThemes(const std::filesystem::path& folder) {
+    std::vector<Theme> result;
+    std::error_code ec;
+    std::filesystem::create_directories(folder, ec);
+    for (const auto& item : std::filesystem::directory_iterator(folder, ec)) {
+        if (ec) break;
+        if (!item.is_regular_file() || item.path().extension() != ".json") continue;
+        std::ifstream in(item.path());
+        if (!in) continue;
+        try {
+            nlohmann::json j; in >> j;
+            auto rgb = [](const nlohmann::json& v) {
+                auto clamp=[](int x){ return (Uint8)std::max(0, std::min(255, x)); };
+                return SDL_Color{clamp(v.at(0).get<int>()), clamp(v.at(1).get<int>()),
+                                  clamp(v.at(2).get<int>()), 255};
+            };
+            result.push_back(Theme{j.value("name", item.path().stem().string()),
+                                   rgb(j.at("background")), rgb(j.at("tile")), rgb(j.at("accent"))});
+        } catch (...) { /* Ignore malformed custom theme files. */ }
+    }
+    std::sort(result.begin(), result.end(), [](const Theme& a, const Theme& b) { return a.name < b.name; });
+    return result;
+}
+
+static SDL_Rect settingsButtonRect(int w) {
+    return SDL_Rect{w - 76, 20, 56, 56};
+}
+
+static void drawGearButton(SDL_Renderer* ren, const Theme& theme, int w, bool active) {
+    const SDL_Rect r = settingsButtonRect(w);
+    const int cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    const int points = 32;
+    const double pi = 3.14159265358979323846;
+    const int outer = 22, inner = 17;
+    SDL_Color fg = active ? theme.accent : SDL_Color{235, 238, 248, 255};
+    SDL_SetRenderDrawColor(ren, fg.r, fg.g, fg.b, 255);
+
+    // A crisp, symmetric cog silhouette: eight square-ish teeth and a central bore.
+    SDL_Point outline[points + 1];
+    for (int i = 0; i < points; ++i) {
+        const double a = (2.0 * pi * i / points) - pi / 2.0;
+        const int radius = (i % 4 == 0 || i % 4 == 1) ? outer : inner;
+        outline[i] = SDL_Point{cx + (int)std::lround(std::cos(a) * radius),
+                               cy + (int)std::lround(std::sin(a) * radius)};
+    }
+    outline[points] = outline[0];
+    SDL_RenderDrawLines(ren, outline, points + 1);
+
+    // Smooth circular center hole.
+    const int hole = 7;
+    SDL_Point ring[33];
+    for (int i = 0; i < 32; ++i) {
+        const double a = 2.0 * pi * i / 32.0;
+        ring[i] = SDL_Point{cx + (int)std::lround(std::cos(a) * hole),
+                            cy + (int)std::lround(std::sin(a) * hole)};
+    }
+    ring[32] = ring[0];
+    SDL_RenderDrawLines(ren, ring, 33);
+}
+
+static SDL_Color colorFor(const std::string& s) {
+    size_t h = std::hash<std::string>{}(s);
+    return SDL_Color{ Uint8(40 + (h & 0x5F)), Uint8(40 + ((h >> 8) & 0x5F)),
+                      Uint8(40 + ((h >> 16) & 0x5F)), 255 };
+}
+
+static Layout makeLayout(int w, int h, bool twoRows) {
+    Layout L;
+    if (twoRows) {  // two square rows fill the space between the gear button and the hint line
+        L.twoRows = true;
+        L.gap = std::max(8, h / 40);
+        L.topPad = h / 8;
+        L.tileH = std::max(64, (h - L.topPad - h / 8 - L.gap) / 2);
+        L.tileW = L.tileH;
+        L.x0 = w / 12;
+        L.cols = 1;
+        return L;
+    }
+    L.tileH = h / 4;
+    L.tileW = L.tileH;  // square tiles
+    L.gap = std::max(8, h / 40);
+    int margin = w / 20;
+    L.cols = std::max(1, (w - 2 * margin + L.gap) / (L.tileW + L.gap));
+    int gridW = L.cols * L.tileW + (L.cols - 1) * L.gap;
+    L.x0 = (w - gridW) / 2;
+    L.topPad = h / 8;
+    return L;
+}
+
+static std::string findFont(int argc, char** argv) {
+    if (argc > 1) return argv[1];
+    if (const char* appdir = getenv("APPDIR")) {  // running as an AppImage: use the font shipped inside it
+        const std::string bundled = std::string(appdir) + "/usr/share/launcher/fonts/DejaVuSans.ttf";
+        if (access(bundled.c_str(), R_OK) == 0) return bundled;
+    }
+    if (FILE* p = popen("fc-match -f '%{file}' sans 2>/dev/null", "r")) {
+        char buf[512] = {0};
+        size_t n = fread(buf, 1, sizeof(buf) - 1, p);
+        pclose(p);
+        if (n > 0) return std::string(buf, n);
+    }
+    return "/usr/share/fonts/TTF/DejaVuSans.ttf";
+}
+
+// Loads an icon image as a texture (large images are scaled down to save video memory).
+static SDL_Texture* loadIconTexture(SDL_Renderer* ren, const std::string& path, int& w, int& h) {
+    SDL_Surface* surf = IMG_Load(path.c_str());
+    if (!surf) return nullptr;
+    const int maxSide = 256;
+    if (surf->w > maxSide || surf->h > maxSide) {
+        const double scale = double(maxSide) / std::max(surf->w, surf->h);
+        SDL_Surface* small = SDL_CreateRGBSurfaceWithFormat(0, std::max(1, int(surf->w * scale)),
+                                                            std::max(1, int(surf->h * scale)), 32,
+                                                            SDL_PIXELFORMAT_ARGB8888);
+        if (small) {
+            SDL_BlitScaled(surf, nullptr, small, nullptr);
+            SDL_FreeSurface(surf);
+            surf = small;
+        }
+    }
+    SDL_Texture* tex = SDL_CreateTextureFromSurface(ren, surf);
+    w = surf->w;
+    h = surf->h;
+    SDL_FreeSurface(surf);
+    return tex;
+}
+
+int main(int argc, char** argv) {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
+        fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
+        return 1;
+    }
+    SDL_ShowCursor(SDL_DISABLE);
+    IMG_Init(IMG_INIT_PNG | IMG_INIT_JPG | IMG_INIT_WEBP);
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");  // smooth wallpaper scaling
+
+    SDL_Window* win = SDL_CreateWindow("Launcher", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
+                                       1280, 720, SDL_WINDOW_FULLSCREEN_DESKTOP);
+    SDL_Renderer* ren = win ? SDL_CreateRenderer(win, -1,
+                                SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC) : nullptr;
+    if (!win || !ren) {
+        fprintf(stderr, "Window/renderer failed: %s\n", SDL_GetError());
+        return 1;
+    }
+
+    int w = 0, h = 0;
+    SDL_GetRendererOutputSize(ren, &w, &h);
+
+    TTF_Font* font = nullptr;
+    if (TTF_Init() == 0) font = TTF_OpenFont(findFont(argc, argv).c_str(), std::max(16, h / 30));
+    if (!font) fprintf(stderr, "No font loaded (pass a .ttf path as the first argument): %s\n", TTF_GetError());
+    SDL_StartTextInput();  // lets a physical keyboard type into the on-screen keyboard
+
+    std::vector<App> entries;
+    bool configBroken = false;
+    auto reload = [&]() {
+        std::string err;
+        configBroken = !loadApps(entries, err);
+        if (configBroken) fprintf(stderr, "%s\n", err.c_str());
+    };
+    fprintf(stderr, "Config file: %s\n", configFilePath().c_str());
+    reload();
+
+    TileSettings tileStyle;  // loaded from settings.json below
+    std::vector<TileLabel> labels;  // one label per app
+    std::vector<SDL_Texture*> iconTex;  // app icons, parallel to entries (null = none found / icons off)
+    std::vector<int> iconW, iconH;
+    auto rebuildLabels = [&]() {
+        for (auto& l : labels) freeTileLabel(l);
+        labels.clear();
+        const int labelW = makeLayout(w, h, tileStyle.layout == 0).tileW - 28;  // names wrap to the tile width
+        for (auto& a : entries) labels.push_back(makeTileLabel(ren, font, a.name, labelW));
+        for (auto* t : iconTex) if (t) SDL_DestroyTexture(t);
+        iconTex.assign(entries.size(), nullptr);
+        iconW.assign(entries.size(), 0);
+        iconH.assign(entries.size(), 0);
+        if (!tileStyle.showIcons) return;
+        for (size_t i = 0; i < entries.size(); ++i) {
+            const std::string file = findIconFile(entries[i]);
+            if (!file.empty()) iconTex[i] = loadIconTexture(ren, file, iconW[i], iconH[i]);
+        }
+    };
+
+    const std::filesystem::path configDir = std::filesystem::path(configFilePath()).parent_path();
+    const std::filesystem::path settingsPath = configDir / "settings.json";
+    const std::filesystem::path themesPath = configDir / "themes";
+    {   // The SDL inside the AppImage can be older than your controller: an optional
+        // gamecontrollerdb.txt in the config folder adds mappings for newer pads.
+        std::error_code mapEc;
+        const auto dbPath = configDir / "gamecontrollerdb.txt";
+        if (std::filesystem::exists(dbPath, mapEc)) {
+            SDL_GameControllerAddMappingsFromFile(dbPath.string().c_str());
+            openFirstPad();
+        }
+    }
+    std::error_code themeEc;
+    std::filesystem::create_directories(themesPath, themeEc);
+    auto seedTheme = [&](const char* filename, const char* jsonText) {
+        auto path = themesPath / filename;
+        if (!std::filesystem::exists(path)) { std::ofstream f(path); if (f) f << jsonText << "\n"; }
+    };
+    seedTheme("midnight.json", R"({"name":"Midnight","background":[16,16,22],"tile":[48,52,68],"accent":[105,145,255]})");
+    seedTheme("ocean.json", R"({"name":"Ocean","background":[8,22,36],"tile":[22,67,91],"accent":[60,205,220]})");
+    seedTheme("violet.json", R"({"name":"Violet","background":[24,15,32],"tile":[68,38,82],"accent":[205,125,255]})");
+    std::vector<Theme> themes = loadThemes(themesPath);
+    if (themes.empty()) themes.push_back(Theme{"Midnight", {16,16,22,255}, {48,52,68,255}, {105,145,255,255}});
+    int themeIndex = 0;
+    int keyboardLayout = 0;  // 0 QWERTY, 1 QWERTZ, 2 ABCD
+    WallpaperSettings wallpaper;
+    auto saveSettings = [&]() {
+        UserSettings out;
+        out.theme = themes[themeIndex].name;
+        out.keyboardLayout = keyboardLayout;
+        out.wallpaper = wallpaper.path;
+        out.wallpaperSlideshow = wallpaper.slideshow;
+        out.wallpaperMode = wallpaperModeName(wallpaper.mode);
+        out.wallpaperDim = wallpaper.dim;
+        out.showIcons = tileStyle.showIcons;
+        out.tileOpacity = tileStyle.opacity;
+        out.tileLayout = tileStyle.layout == 1 ? "grid" : "rows";
+        static const char* kAnimNames[] = {"off", "fast", "normal", "slow"};
+        out.animations = kAnimNames[std::clamp(tileStyle.animation, 0, 3)];
+        saveUserSettings(settingsPath, out);
+    };
+    {
+        UserSettings saved = loadUserSettings(settingsPath);
+        keyboardLayout = saved.keyboardLayout;
+        wallpaper.path = saved.wallpaper;
+        wallpaper.slideshow = saved.wallpaperSlideshow;
+        wallpaper.mode = wallpaperModeFromName(saved.wallpaperMode);
+        wallpaper.dim = saved.wallpaperDim;
+        tileStyle.showIcons = saved.showIcons;
+        tileStyle.opacity = saved.tileOpacity;
+        tileStyle.layout = saved.tileLayout == "grid" ? 1 : 0;
+        tileStyle.animation = saved.animations == "off" ? 0 : saved.animations == "fast" ? 1 : saved.animations == "slow" ? 3 : 2;
+        for (int i = 0; i < (int)themes.size(); ++i)
+            if (themes[i].name == saved.theme) themeIndex = i;
+        const bool legacy = saved.legacyThemeIndex >= 0;
+        if (legacy && saved.legacyThemeIndex < (int)themes.size()) themeIndex = saved.legacyThemeIndex;
+        if (legacy) saveSettings();  // rewrite the old two-number file in the new format
+    }
+
+    bool running = true;
+    bool gearFocused = false;
+    int sel = 0, stickX = 0, stickY = 0;
+    float scrollY = 0.f, scrollX = 0.f;
+    int errIdx = -1;  // tile that failed to launch (flashes red briefly)
+    Uint32 errUntil = 0, statusUntil = 0;
+    Uint32 lastTicks = SDL_GetTicks();
+    const Uint32 startTicks = lastTicks;     // for the tiles' entrance animation
+    std::vector<float> focus;                // 0..1 per tile: eases toward 1 on the selected tile
+    int launchIdx = -1;                      // tile that was just launched (pops briefly)
+    Uint32 launchStart = 0;
+    pid_t launchedPid = -1;                  // app currently running outside the launcher
+    const void* lastModalKey = nullptr;      // menu/form transitions restart when this changes
+    int lastModalView = 0;
+    bool wasModalOpen = false;
+    Uint32 modalStart = 0, modalRootStart = 0;
+    std::string status;
+    std::unique_ptr<AppForm> form;
+    std::vector<std::unique_ptr<Screen>> screens;  // settings menus; the last one is on top
+    int formIdx = -1;  // entry being edited, -1 when adding
+
+    auto setStatus = [&](const std::string& s) { status = s; statusUntil = SDL_GetTicks() + 3500; };
+    auto persist = [&]() {
+        if (configBroken) {
+            setStatus("Config file has errors - change not saved (see terminal)");
+            return;
+        }
+        std::string err;
+        if (saveApps(entries, err)) setStatus("Saved");
+        else setStatus(err);
+    };
+
+    AppContext ctx;
+    ctx.apps = &entries;
+    ctx.themes = &themes;
+    ctx.themeIndex = &themeIndex;
+    ctx.keyboardLayout = &keyboardLayout;
+    ctx.saveSettings = saveSettings;
+    ctx.setStatus = setStatus;
+    ctx.deleteApp = [&](int idx) {
+        if (idx < 0 || idx >= (int)entries.size()) return;
+        const std::string removed = entries[idx].name;
+        entries.erase(entries.begin() + idx);
+        persist();
+        rebuildLabels();
+        sel = entries.empty() ? 0 : std::min(sel, (int)entries.size() - 1);
+        setStatus("Deleted: " + removed);
+    };
+
+    ctx.addApps = [&](const std::vector<App>& added) {
+        if (added.empty()) return;
+        const int first = (int)entries.size();
+        for (const auto& a : added) entries.push_back(a);
+        persist();
+        rebuildLabels();
+        sel = first;
+        setStatus("Added " + std::to_string(added.size()) + (added.size() == 1 ? " app" : " apps"));
+    };
+
+    // Wallpaper images, animated GIF frames, and slideshow state.
+    SDL_Texture* wallpaperTex = nullptr;
+    int wallpaperW = 0, wallpaperH = 0;
+    IMG_Animation* wallpaperAnimation = nullptr;
+    std::vector<SDL_Texture*> wallpaperFrames;
+    std::vector<int> wallpaperDelays;
+    int wallpaperFrame = 0;
+    Uint32 wallpaperFrameStarted = 0;
+    std::vector<std::string> slideshowImages;
+    size_t slideshowIndex = 0;
+    SDL_Texture* slideshowNext = nullptr;
+    int slideshowNextW = 0, slideshowNextH = 0;
+    Uint32 slideshowShownAt = SDL_GetTicks();
+    Uint32 slideshowTransitionAt = 0;
+    std::string wallpaperLoaded;
+
+    auto clearWallpaperAnimation = [&]() {
+        for (auto* t : wallpaperFrames) SDL_DestroyTexture(t);
+        wallpaperFrames.clear();
+        wallpaperDelays.clear();
+        if (wallpaperAnimation) {
+            IMG_FreeAnimation(wallpaperAnimation);
+            wallpaperAnimation = nullptr;
+        }
+        wallpaperFrame = 0;
+    };
+    auto clearSlideshowNext = [&]() {
+        if (slideshowNext) SDL_DestroyTexture(slideshowNext);
+        slideshowNext = nullptr;
+        slideshowNextW = slideshowNextH = 0;
+    };
+    auto textureFromFile = [&](const std::string& path, int& outW, int& outH) -> SDL_Texture* {
+        SDL_Surface* surf = IMG_Load(path.c_str());
+        if (!surf) return nullptr;
+        outW = surf->w;
+        outH = surf->h;
+        SDL_Texture* tex = SDL_CreateTextureFromSurface(ren, surf);
+        SDL_FreeSurface(surf);
+        return tex;
+    };
+    auto loadWallpaper = [&]() {
+        const std::string key = wallpaper.path + "\n" + wallpaper.slideshow;
+        if (key == wallpaperLoaded) return;
+        if (wallpaperTex) { SDL_DestroyTexture(wallpaperTex); wallpaperTex = nullptr; }
+        clearWallpaperAnimation();
+        clearSlideshowNext();
+        slideshowImages.clear();
+        slideshowIndex = 0;
+        wallpaperLoaded = key;
+        if (!wallpaper.slideshow.empty()) {
+            std::error_code ec;
+            for (const auto& item : std::filesystem::directory_iterator(wallpaper.slideshow, ec)) {
+                if (!ec && item.is_regular_file() && item.path().extension() != ".svg") {
+                    const std::string ext = item.path().extension().string();
+                    if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" ||
+                        ext == ".bmp" || ext == ".gif" || ext == ".webp")
+                        slideshowImages.push_back(item.path().string());
+                }
+            }
+            std::sort(slideshowImages.begin(), slideshowImages.end());
+            if (!slideshowImages.empty()) {
+                wallpaperTex = textureFromFile(slideshowImages.front(), wallpaperW, wallpaperH);
+                slideshowShownAt = SDL_GetTicks();
+            }
+            if (!wallpaperTex) setStatus("Could not load slideshow images");
+            return;
+        }
+        if (wallpaper.path.empty()) return;
+        std::string ext = std::filesystem::path(wallpaper.path).extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+        if (ext == ".gif" || ext == ".webp") {
+            wallpaperAnimation = IMG_LoadAnimation(wallpaper.path.c_str());
+            if (wallpaperAnimation && wallpaperAnimation->count > 0) {
+                wallpaperW = wallpaperAnimation->w;
+                wallpaperH = wallpaperAnimation->h;
+                for (int i = 0; i < wallpaperAnimation->count; ++i) {
+                    SDL_Texture* frame = SDL_CreateTextureFromSurface(ren, wallpaperAnimation->frames[i]);
+                    if (frame) {
+                        wallpaperFrames.push_back(frame);
+                        wallpaperDelays.push_back(std::max(20, wallpaperAnimation->delays[i]));
+                    }
+                }
+                wallpaperFrameStarted = SDL_GetTicks();
+            }
+            if (!wallpaperAnimation || wallpaperFrames.empty()) {
+                clearWallpaperAnimation();
+                setStatus("Could not load animated wallpaper");
+            }
+            return;
+        }
+        wallpaperTex = textureFromFile(wallpaper.path, wallpaperW, wallpaperH);
+        if (!wallpaperTex) setStatus("Could not load the wallpaper");
+    };
+    ctx.wallpaper = &wallpaper;
+    ctx.wallpaperChanged = [&]() { loadWallpaper(); saveSettings(); };
+    loadWallpaper();
+    ctx.tiles = &tileStyle;
+    ctx.tilesChanged = [&](bool reloadIcons) {
+        if (reloadIcons) rebuildLabels();
+        saveSettings();
+    };
+    rebuildLabels();  // after the settings (icons on/off) are known
+
+    while (running) {
+        if (launchedPid > 0 && childFinished(launchedPid)) {
+            launchedPid = -1;
+            SDL_ShowWindow(win);
+            SDL_RestoreWindow(win);
+            SDL_SetWindowFullscreen(win, SDL_WINDOW_FULLSCREEN_DESKTOP);
+            SDL_RaiseWindow(win);
+        }
+        const Uint32 now = SDL_GetTicks();
+        if (!wallpaperFrames.empty()) {
+            while (now - wallpaperFrameStarted >= (Uint32)wallpaperDelays[wallpaperFrame]) {
+                wallpaperFrameStarted += wallpaperDelays[wallpaperFrame];
+                wallpaperFrame = (wallpaperFrame + 1) % (int)wallpaperFrames.size();
+            }
+        }
+        if (slideshowImages.size() > 1 && !slideshowNext &&
+            now - slideshowShownAt >= 7000) {
+            const size_t nextIndex = (slideshowIndex + 1) % slideshowImages.size();
+            slideshowNext = textureFromFile(slideshowImages[nextIndex], slideshowNextW, slideshowNextH);
+            if (slideshowNext) slideshowTransitionAt = now;
+        }
+        if (slideshowNext && now - slideshowTransitionAt >= 1000) {
+            if (wallpaperTex) SDL_DestroyTexture(wallpaperTex);
+            wallpaperTex = slideshowNext;
+            wallpaperW = slideshowNextW;
+            wallpaperH = slideshowNextH;
+            slideshowNext = nullptr;
+            slideshowNextW = slideshowNextH = 0;
+            slideshowIndex = (slideshowIndex + 1) % slideshowImages.size();
+            slideshowShownAt = now;
+        }
+        const float dt = std::min(0.05f, (now - lastTicks) / 1000.f);
+        lastTicks = now;
+        static const float kSpeeds[] = {0.f, 1.8f, 1.f, 0.55f};  // off, fast, normal, slow
+        const float animSpeed = kSpeeds[std::clamp(tileStyle.animation, 0, 3)];
+        // Moves `cur` toward `target`; the speed does not depend on the frame rate. Off = jump.
+        auto approach = [&](float cur, float target, float rate) {
+            if (animSpeed <= 0.f) return target;
+            return cur + (target - cur) * (1.f - std::exp(-rate * animSpeed * dt));
+        };
+        SDL_GetRendererOutputSize(ren, &w, &h);
+        Layout L = makeLayout(w, h, tileStyle.layout == 0);
+        int n = (int)entries.size();  // app tiles only
+
+        auto launch = [&]() {
+            if (launchedPid > 0) return;
+            std::string err;
+            pid_t childPid = -1;
+            if (!launchApp(entries[sel], childPid, err)) {
+                fprintf(stderr, "Launch failed (%s): %s\n", entries[sel].name.c_str(), err.c_str());
+                errIdx = sel;
+                errUntil = SDL_GetTicks() + 700;
+            } else {
+                launchedPid = childPid;
+                launchIdx = sel;
+                launchStart = SDL_GetTicks();
+                // Hiding is more reliable than minimizing a fullscreen SDL window on Linux.
+                SDL_HideWindow(win);
+            }
+        };
+        auto step = [&](Dir d) {  // move the selection in whichever layout is active
+            if (n <= 0) return;
+            if (L.twoRows) moveSelRows(sel, n, d);
+            else moveSel(sel, n, L.cols, d);
+        };
+        // Called after a settings screen handled input: open the add/edit form if one was requested,
+        // otherwise push the child screen it asked for / pop the screen that closed itself.
+        auto afterScreenInput = [&]() {
+            if (ctx.closeAll) {
+                ctx.closeAll = false;
+                screens.clear();
+                return;
+            }
+            if (ctx.pendingForm != -2) {
+                const int idx = ctx.pendingForm;
+                ctx.pendingForm = -2;
+                screens.clear();
+                if (idx < 0) {
+                    form = std::make_unique<AppForm>(App{"", AppType::Binary, "", {}}, true, keyboardLayout);
+                    formIdx = -1;
+                } else if (idx < (int)entries.size()) {
+                    sel = idx;
+                    form = std::make_unique<AppForm>(entries[idx], false, keyboardLayout);
+                    formIdx = idx;
+                }
+                return;
+            }
+            for (;;) {
+                if (screens.empty()) return;
+                Screen* top = screens.back().get();
+                if (top->next) {
+                    std::unique_ptr<Screen> child = std::move(top->next);
+                    screens.push_back(std::move(child));
+                    continue;
+                }
+                if (top->closed) { screens.pop_back(); continue; }
+                return;
+            }
+        };
+        auto press = [&](Btn b) {
+            if (launchedPid > 0) return;
+            if (form) { form->press(b); return; }
+            if (!screens.empty()) { screens.back()->press(b); afterScreenInput(); return; }
+
+            // The gear is part of keyboard/controller focus navigation.
+            // Up from the top app row focuses it; Down returns to the grid.
+            if (gearFocused) {
+                if (b == Btn::Down || b == Btn::Left || b == Btn::Right) { gearFocused = false; return; }
+                if (b == Btn::A || b == Btn::X) {
+                    gearFocused = false;
+                    screens.push_back(std::make_unique<SettingsScreen>(ctx));
+                    return;
+                }
+                if (b == Btn::B || b == Btn::Back) { gearFocused = false; return; }
+            } else if (b == Btn::Up && n > 0 && (L.twoRows ? sel % 2 == 0 : sel < L.cols)) {
+                gearFocused = true;
+                return;
+            }
+            switch (b) {
+                case Btn::Left:  step(Dir::Left); break;
+                case Btn::Right: step(Dir::Right); break;
+                case Btn::Up:    step(Dir::Up); break;
+                case Btn::Down:  step(Dir::Down); break;
+                case Btn::A:     if (n > 0 && sel < n) launch(); break;
+                case Btn::Y:
+                    if (sel < n) {
+                        form = std::make_unique<AppForm>(entries[sel], false, keyboardLayout);
+                        formIdx = sel;
+                    }
+                    break;
+                case Btn::X: screens.push_back(std::make_unique<SettingsScreen>(ctx)); break;
+                case Btn::Back: running = false; break;
+                default: break;
+            }
+        };
+
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            switch (e.type) {
+                case SDL_QUIT: running = false; break;
+                case SDL_TEXTINPUT:
+                    if (form) form->text(e.text.text);
+                    else if (!screens.empty()) screens.back()->text(e.text.text);
+                    break;
+                case SDL_MOUSEBUTTONDOWN:
+                    if (e.button.button == SDL_BUTTON_LEFT) {
+                        SDL_Rect gear = settingsButtonRect(w);
+                        if (e.button.x >= gear.x && e.button.x < gear.x + gear.w &&
+                            e.button.y >= gear.y && e.button.y < gear.y + gear.h && !form) {
+                            if (!screens.empty()) screens.clear();
+                            else screens.push_back(std::make_unique<SettingsScreen>(ctx));
+                            gearFocused = false;
+                        }
+                    }
+                    break;
+                case SDL_KEYDOWN:
+                    switch (e.key.keysym.sym) {
+                        case SDLK_LEFT:  press(Btn::Left); break;
+                        case SDLK_RIGHT: press(Btn::Right); break;
+                        case SDLK_UP:    press(Btn::Up); break;
+                        case SDLK_DOWN:  press(Btn::Down); break;
+                        case SDLK_RETURN:
+                        case SDLK_KP_ENTER:
+                            press((form && form->typing()) || (!screens.empty() && screens.back()->typing())
+                                      ? Btn::Start : Btn::A);
+                            break;
+                        case SDLK_F3: press(Btn::Start); break;
+                        case SDLK_ESCAPE: press(Btn::Back); break;
+                        case SDLK_F2: press(Btn::Y); break;
+                        case SDLK_F1: press(Btn::X); break;
+                        case SDLK_TAB:
+                            if (!form && screens.empty()) gearFocused = !gearFocused;
+                            break;
+                        case SDLK_BACKSPACE:
+                            if (form) form->backspace();
+                            else if (!screens.empty()) screens.back()->backspace();
+                            break;
+                        case SDLK_F5:
+                            if (!form && screens.empty()) {
+                                reload();
+                                rebuildLabels();
+                                n = (int)entries.size();
+                                sel = std::max(0, std::min(sel, n - 1));
+                            }
+                            break;
+                        default: break;
+                    }
+                    break;
+                case SDL_CONTROLLERDEVICEADDED: openFirstPad(); break;
+                case SDL_CONTROLLERDEVICEREMOVED:
+                    if (pad && e.cdevice.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad))) {
+                        SDL_GameControllerClose(pad);
+                        pad = nullptr;
+                        openFirstPad();
+                    }
+                    break;
+                case SDL_CONTROLLERBUTTONDOWN:
+                    switch (e.cbutton.button) {
+                        case SDL_CONTROLLER_BUTTON_DPAD_LEFT:  press(Btn::Left); break;
+                        case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: press(Btn::Right); break;
+                        case SDL_CONTROLLER_BUTTON_DPAD_UP:    press(Btn::Up); break;
+                        case SDL_CONTROLLER_BUTTON_DPAD_DOWN:  press(Btn::Down); break;
+                        case SDL_CONTROLLER_BUTTON_A: press(Btn::A); break;
+                        case SDL_CONTROLLER_BUTTON_B: press(Btn::B); break;
+                        case SDL_CONTROLLER_BUTTON_X: press(Btn::X); break;
+                        case SDL_CONTROLLER_BUTTON_Y: press(Btn::Y); break;
+                        case SDL_CONTROLLER_BUTTON_START: press(Btn::Start); break;
+                        case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:
+                        case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:
+                            if (!form && screens.empty()) gearFocused = !gearFocused;
+                            break;
+                        case SDL_CONTROLLER_BUTTON_BACK: press(Btn::Back); break;
+                        default: break;
+                    }
+                    break;
+                case SDL_CONTROLLERAXISMOTION: {
+                    int axis = e.caxis.axis;
+                    if (axis != SDL_CONTROLLER_AXIS_LEFTX && axis != SDL_CONTROLLER_AXIS_LEFTY) break;
+                    int v = e.caxis.value > 16000 ? 1 : (e.caxis.value < -16000 ? -1 : 0);
+                    int& state = (axis == SDL_CONTROLLER_AXIS_LEFTX) ? stickX : stickY;
+                    if (v != state) {
+                        state = v;
+                        if (v != 0) {
+                            if (axis == SDL_CONTROLLER_AXIS_LEFTX) press(v < 0 ? Btn::Left : Btn::Right);
+                            else press(v < 0 ? Btn::Up : Btn::Down);
+                        }
+                    }
+                    break;
+                }
+                default: break;
+            }
+        }
+
+        // Apply the result of a finished add/edit form.
+        if (form && form->result != AppForm::Result::Pending) {
+            using R = AppForm::Result;
+            if (form->result == R::Saved) {
+                if (formIdx < 0) {
+                    entries.push_back(form->app);
+                    sel = (int)entries.size() - 1;
+                } else {
+                    entries[formIdx] = form->app;
+                }
+                persist();
+            } else if (form->result == R::Deleted && formIdx >= 0) {
+                entries.erase(entries.begin() + formIdx);
+                sel = std::max(0, std::min(sel, (int)entries.size() - 1));
+                persist();
+            }
+            form.reset();
+            rebuildLabels();
+        }
+        n = (int)entries.size();
+        if (n == 0) sel = 0;
+        else sel = std::clamp(sel, 0, n - 1);
+        const int tiles = n;
+
+        // Smooth scrolling so the selected row stays roughly centered.
+        const int rows = (tiles + L.cols - 1) / L.cols;
+        const float rowH = float(L.tileH + L.gap);
+        if (L.twoRows) {  // sideways scrolling: keep the selected column near the middle
+            const float colW = float(L.tileW + L.gap);
+            const float maxX = std::max(0.f, L.x0 * 2 + ((tiles + 1) / 2) * colW - L.gap - w);
+            const float targetX = L.x0 + (sel / 2) * colW - (w - L.tileW) / 2.0f;
+            scrollX = approach(scrollX, std::clamp(targetX, 0.f, maxX), 12.f);
+            scrollY = 0.f;
+        } else {
+            float maxScroll = std::max(0.f, L.topPad + rows * rowH - L.gap + L.topPad / 2 - h);
+            float target = L.topPad + (sel / L.cols) * rowH - (h - L.tileH) / 2.0f;
+            target = std::clamp(target, 0.f, maxScroll);
+            scrollY = approach(scrollY, target, 12.f);
+            scrollX = 0.f;
+        }
+
+        const Theme& theme = themes[themeIndex];
+        SDL_SetRenderDrawColor(ren, theme.background.r, theme.background.g, theme.background.b, 255);
+        SDL_RenderClear(ren);
+        if (!wallpaperFrames.empty()) {
+            const SDL_Rect dst = wallpaperRect(wallpaperW, wallpaperH, w, h, wallpaper.mode);
+            SDL_RenderCopy(ren, wallpaperFrames[wallpaperFrame], nullptr, &dst);
+        } else if (wallpaperTex) {
+            const SDL_Rect dst = wallpaperRect(wallpaperW, wallpaperH, w, h, wallpaper.mode);
+            SDL_RenderCopy(ren, wallpaperTex, nullptr, &dst);
+            if (slideshowNext) {
+                const float p = std::clamp(float(now - slideshowTransitionAt) / 1000.f, 0.f, 1.f);
+                SDL_SetTextureAlphaMod(slideshowNext, (Uint8)(255 * p));
+                const SDL_Rect nextDst = wallpaperRect(slideshowNextW, slideshowNextH, w, h, wallpaper.mode);
+                SDL_RenderCopy(ren, slideshowNext, nullptr, &nextDst);
+                SDL_SetTextureAlphaMod(slideshowNext, 255);
+            }
+            if (wallpaper.dim > 0) {  // darken so the tiles and text stay readable
+                SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+                SDL_SetRenderDrawColor(ren, 0, 0, 0, (Uint8)(wallpaper.dim * 255 / 100));
+                SDL_RenderFillRect(ren, nullptr);
+                SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE);
+            }
+        }
+
+        // Selection highlight eases in and out; the most highlighted tile is drawn last (on top).
+        if ((int)focus.size() != tiles) focus.assign(tiles, 0.f);
+        for (int i = 0; i < tiles; ++i) focus[i] = approach(focus[i], i == sel ? 1.f : 0.f, 14.f);
+        std::vector<int> order(tiles);
+        for (int i = 0; i < tiles; ++i) order[i] = i;
+        std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return focus[a] < focus[b]; });
+
+        for (const int i : order) {
+            const float f = focus[i];
+            // Entrance: tiles fade in and rise one after another when the launcher starts.
+            float appear = 1.f;
+            if (animSpeed > 0.f) {
+                const float p = std::clamp((float(now - startTicks) * animSpeed - i * 45.f) / 340.f, 0.f, 1.f);
+                appear = 1.f - (1.f - p) * (1.f - p) * (1.f - p);
+            }
+            if (appear <= 0.f) continue;
+            const Uint8 alpha = (Uint8)(255 * appear);
+            const int col = L.twoRows ? i / 2 : i % L.cols, row = L.twoRows ? i % 2 : i / L.cols;
+            SDL_Rect r{L.x0 + col * (L.tileW + L.gap) - (int)scrollX,
+                       (int)(L.topPad + row * rowH - scrollY + (1.f - appear) * L.tileH * 0.15f), L.tileW, L.tileH};
+            if (r.y + r.h < 0 || r.y > h || r.x + r.w < 0 || r.x > w) continue;
+            float launchT = 1.f;  // 0..1 over the pop that follows launching an app
+            if (i == launchIdx) launchT = std::clamp(float(now - launchStart) / 380.f, 0.f, 1.f);
+            const bool popping = (i == launchIdx && launchT < 1.f);
+            const float grow = 0.04f * f + (popping ? 0.12f * (1.f - launchT) : 0.f);
+            const int dx = (int)(L.tileW * grow), dy = (int)(L.tileH * grow);
+            r.x -= dx; r.y -= dy; r.w += 2 * dx; r.h += 2 * dy;
+
+            SDL_Color c = theme.tile;
+            if (i < n) {
+                SDL_Color hashed = colorFor(entries[i].name);
+                c = SDL_Color{Uint8((int(theme.tile.r) + hashed.r) / 2),
+                              Uint8((int(theme.tile.g) + hashed.g) / 2),
+                              Uint8((int(theme.tile.b) + hashed.b) / 2), 255};
+            }
+            SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);  // opacity < 100% shows the wallpaper through
+            SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, (Uint8)(tileStyle.opacity * 255 / 100 * appear));
+            SDL_RenderFillRect(ren, &r);
+            if (popping) {  // brief flash on the launched tile
+                SDL_SetRenderDrawColor(ren, 255, 255, 255, (Uint8)(110 * (1.f - launchT)));
+                SDL_RenderFillRect(ren, &r);
+            }
+            const bool bad = (i == sel && i == errIdx && SDL_GetTicks() < errUntil);
+            if (f > 0.02f || bad) {
+                const Uint8 ba = bad ? 255 : (Uint8)(255 * f * appear);
+                SDL_SetRenderDrawColor(ren, bad ? 255 : theme.accent.r, bad ? 60 : theme.accent.g, bad ? 60 : theme.accent.b, ba);
+                for (int t = 0; t < 4; ++t) {
+                    SDL_Rect b{r.x + t, r.y + t, r.w - 2 * t, r.h - 2 * t};
+                    SDL_RenderDrawRect(ren, &b);
+                }
+            }
+            SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_NONE);
+
+            const TileLabel* lb = i < (int)labels.size() ? &labels[i] : nullptr;
+            const bool hasLabel = lb && !lb->lines.empty();
+            const bool hasIcon = i < (int)iconTex.size() && iconTex[i];
+            const int labelH = hasLabel ? lb->height + 16 : 8;  // room for the name under the icon
+            if (hasIcon) {
+                const int area = std::max(8, std::min(r.w - 24, r.h - labelH - 16));  // square space for the icon
+                const double s = std::min(double(area) / iconW[i], double(area) / iconH[i]);
+                const int iw = int(iconW[i] * s), ih = int(iconH[i] * s);
+                SDL_Rect d{r.x + (r.w - iw) / 2, r.y + 10 + (area - ih) / 2, iw, ih};
+                SDL_SetTextureAlphaMod(iconTex[i], alpha);
+                SDL_RenderCopy(ren, iconTex[i], nullptr, &d);
+            }
+            if (hasLabel) {  // 1-2 lines, never scaled; a dark outline keeps them readable on any background
+                const int ly = hasIcon ? r.y + r.h - lb->height - 12 : r.y + (r.h - lb->height) / 2;
+                for (size_t k = 0; k < lb->lines.size(); ++k) {
+                    const LabelLine& ln = lb->lines[k];
+                    const int lx = r.x + (r.w - ln.w) / 2, ty = ly + (int)k * lb->lineSkip;
+                    if (ln.outline) {
+                        SDL_Rect o{lx - lb->pad, ty - lb->pad, ln.ow, ln.oh};
+                        SDL_SetTextureAlphaMod(ln.outline, alpha);
+                        SDL_RenderCopy(ren, ln.outline, nullptr, &o);
+                    }
+                    if (ln.fill) {
+                        SDL_Rect d{lx, ty, ln.w, ln.h};
+                        SDL_SetTextureAlphaMod(ln.fill, alpha);
+                        SDL_RenderCopy(ren, ln.fill, nullptr, &d);
+                    }
+                }
+            }
+        }
+
+        Gfx g{ren, font, w, h};
+        drawGearButton(ren, theme, w, !screens.empty() || gearFocused);
+        if (!form && screens.empty())
+            drawHint(g, "A launch    Y edit    Up / Tab focus gear    A / X open settings    Back quit", w * 9 / 10,
+                     h - h / 30, true, SDL_Color{190, 190, 210, 255});
+
+        // Menus and forms fade in and slide up when they open (and again when another one replaces them).
+        {
+            const bool modalOpen = form || !screens.empty();
+            const void* key = form ? (const void*)form.get() : (screens.empty() ? nullptr : (const void*)screens.back().get());
+            const int view = form ? form->view() : 0;
+            if (modalOpen && !wasModalOpen) modalRootStart = now;
+            if (key != lastModalKey || view != lastModalView) {
+                modalStart = now;
+                lastModalKey = key;
+                lastModalView = view;
+            }
+            wasModalOpen = modalOpen;
+            auto progress = [&](Uint32 start, float ms) {
+                if (animSpeed <= 0.f) return 1.f;
+                const float p = std::clamp(float(now - start) * animSpeed / ms, 0.f, 1.f);
+                return 1.f - (1.f - p) * (1.f - p) * (1.f - p);
+            };
+            const float content = progress(modalStart, 230.f), backdrop = progress(modalRootStart, 200.f);
+            const int th = font ? TTF_FontHeight(font) : 20;
+            setUiTransition(content, (int)((1.f - content) * th * 1.2f), backdrop);
+        }
+        if (form) form->draw(g);
+        else if (!screens.empty()) screens.back()->draw(g, theme);
+        setUiTransition(1.f, 0, 1.f);
+        if (SDL_GetTicks() < statusUntil)
+            drawText(g, status, w / 2, h / 30, SDL_Color{255, 220, 120, 255}, true, true);
+        SDL_RenderPresent(ren);
+    }
+
+    for (auto& l : labels) freeTileLabel(l);
+    if (font) TTF_CloseFont(font);
+    if (pad) SDL_GameControllerClose(pad);
+    if (wallpaperTex) SDL_DestroyTexture(wallpaperTex);
+    clearSlideshowNext();
+    clearWallpaperAnimation();
+    for (auto* t : iconTex) if (t) SDL_DestroyTexture(t);
+    IMG_Quit();
+    TTF_Quit();
+    SDL_DestroyRenderer(ren);
+    SDL_DestroyWindow(win);
+    SDL_Quit();
+    return 0;
+}
