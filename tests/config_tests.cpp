@@ -86,6 +86,27 @@ int main() {
             require(hasBackup(path, invalid), "invalid config should be copied to a backup: " + error);
         }
 
+        const std::vector<App> roundTrip = {
+            App{"Browser", AppType::Flatpak, "org.example.Browser",
+                {"--new-window"}, "/tmp/browser-icon.png"}
+        };
+        require(saveApps(roundTrip, error), "valid app config should save: " + error);
+        apps.clear();
+        require(loadApps(apps, error), "saved app config should reload: " + error);
+        require(apps.size() == 1 && apps[0].name == "Browser" &&
+                apps[0].type == AppType::Flatpak &&
+                apps[0].target == "org.example.Browser" &&
+                apps[0].args == roundTrip[0].args &&
+                apps[0].icon == roundTrip[0].icon,
+                "saved app fields should survive a JSON round trip");
+
+        const fs::path blockedHome = root / "not-a-directory";
+        writeFile(blockedHome, "file");
+        setenv("XDG_CONFIG_HOME", blockedHome.c_str(), 1);
+        error.clear();
+        require(!saveApps(roundTrip, error), "app save should fail when config parent is a file");
+        require(!error.empty(), "app save failure should explain the error");
+
         fs::remove_all(root);
         std::cout << "Config JSON tests passed\n";
         return 0;

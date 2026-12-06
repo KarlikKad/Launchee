@@ -90,6 +90,26 @@ int main() {
         require(settings.legacyThemeIndex == 2 && settings.keyboardLayout == 1,
                 "legacy theme and keyboard values should be preserved");
 
+        settings.theme = "Violet";
+        settings.wallpaper = "/tmp/wallpaper.png";
+        settings.showIcons = false;
+        settings.tileOpacity = 66;
+        settings.animations = "slow";
+        require(saveUserSettings(path, settings), "valid settings should save");
+        UserSettings reloaded;
+        require(loadUserSettings(path, reloaded, error), "saved settings should reload: " + error);
+        require(reloaded.theme == settings.theme &&
+                reloaded.wallpaper == settings.wallpaper &&
+                reloaded.showIcons == settings.showIcons &&
+                reloaded.tileOpacity == settings.tileOpacity &&
+                reloaded.animations == settings.animations,
+                "saved settings should survive a JSON round trip");
+
+        const fs::path blockedParent = root / "not-a-directory";
+        writeFile(blockedParent, "file");
+        require(!saveUserSettings(blockedParent / "settings.json", settings),
+                "settings save should fail when parent path is a file");
+
         fs::remove_all(root);
         std::cout << "Settings JSON tests passed\n";
         return 0;

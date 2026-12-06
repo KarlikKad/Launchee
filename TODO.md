@@ -53,3 +53,4 @@ This is the working checklist for remaining release and maintenance tasks.
       on disk.
 - [x] Keep support for the legacy two-number settings format.
 - [x] Add automated settings JSON tests.
+- [x] Test app and settings JSON save/load round trips and write failures in CI.
