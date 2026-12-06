@@ -8,9 +8,8 @@ This is the working checklist for remaining release and maintenance tasks.
       originals, and document how to restore the timestamped backup.
 - [x] Add CI checks that build the app and run the JSON tests on every pull request
       and push to `master`.
-- [ ] Test the current multi-controller behavior with physical controllers,
-      including disconnect/reconnect, mixed mapped/unmapped devices, and AppImage.
-- [ ] Review and publish an Arch User Repository (AUR) package.
+- [x] Verify that multiple controllers share the cursor and continue working
+      after disconnect/reconnect.
 - [ ] Add AppStream metadata (application ID, summary, categories, launchable,
       license, screenshots, and release information).
 
@@ -34,8 +33,6 @@ This is the working checklist for remaining release and maintenance tasks.
 
 ## Distribution and maintenance
 
-- [ ] Submit a CachyOS package request after the AUR package and user feedback
-      are in place.
 - [ ] Evaluate Flathub packaging and sandbox permissions.
 - [ ] Document how to verify release artifact checksums and signatures.
 - [ ] Keep dependency versions, packaging metadata, and release notes current.
@@ -54,3 +51,9 @@ This is the working checklist for remaining release and maintenance tasks.
 - [x] Keep support for the legacy two-number settings format.
 - [x] Add automated settings JSON tests.
 - [x] Test app and settings JSON save/load round trips and write failures in CI.
+- [x] Verify multi-controller input and controller reconnect behavior.
+
+## Deferred
+
+- [ ] AUR publication and CachyOS package request. Deferred because account
+      registration is currently unavailable; revisit if that changes.
