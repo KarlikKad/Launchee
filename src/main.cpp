@@ -351,7 +351,9 @@ int main(int argc, char** argv) {
     // Wallpaper images, animated GIF frames, and slideshow state.
     SDL_Texture* wallpaperTex = nullptr;
     int wallpaperW = 0, wallpaperH = 0;
+#if SDL_IMAGE_VERSION_ATLEAST(2, 6, 0)
     IMG_Animation* wallpaperAnimation = nullptr;
+#endif
     std::vector<SDL_Texture*> wallpaperFrames;
     std::vector<int> wallpaperDelays;
     int wallpaperFrame = 0;
@@ -368,10 +370,12 @@ int main(int argc, char** argv) {
         for (auto* t : wallpaperFrames) SDL_DestroyTexture(t);
         wallpaperFrames.clear();
         wallpaperDelays.clear();
+#if SDL_IMAGE_VERSION_ATLEAST(2, 6, 0)
         if (wallpaperAnimation) {
             IMG_FreeAnimation(wallpaperAnimation);
             wallpaperAnimation = nullptr;
         }
+#endif
         wallpaperFrame = 0;
     };
     auto clearSlideshowNext = [&]() {
@@ -419,6 +423,7 @@ int main(int argc, char** argv) {
         std::string ext = std::filesystem::path(wallpaper.path).extension().string();
         std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
         if (ext == ".gif" || ext == ".webp") {
+#if SDL_IMAGE_VERSION_ATLEAST(2, 6, 0)
             wallpaperAnimation = IMG_LoadAnimation(wallpaper.path.c_str());
             if (wallpaperAnimation && wallpaperAnimation->count > 0) {
                 wallpaperW = wallpaperAnimation->w;
@@ -436,6 +441,12 @@ int main(int argc, char** argv) {
                 clearWallpaperAnimation();
                 setStatus("Could not load animated wallpaper");
             }
+#else
+            // SDL_image 2.0.5 (Ubuntu 22.04) can load the first frame but has no
+            // animation API. Newer SDL_image versions animate GIF/WEBP below.
+            wallpaperTex = textureFromFile(wallpaper.path, wallpaperW, wallpaperH);
+            if (!wallpaperTex) setStatus("Could not load wallpaper");
+#endif
             return;
         }
         wallpaperTex = textureFromFile(wallpaper.path, wallpaperW, wallpaperH);
@@ -460,12 +471,14 @@ int main(int argc, char** argv) {
             SDL_RaiseWindow(win);
         }
         const Uint32 now = SDL_GetTicks();
+#if SDL_IMAGE_VERSION_ATLEAST(2, 6, 0)
         if (!wallpaperFrames.empty()) {
             while (now - wallpaperFrameStarted >= (Uint32)wallpaperDelays[wallpaperFrame]) {
                 wallpaperFrameStarted += wallpaperDelays[wallpaperFrame];
                 wallpaperFrame = (wallpaperFrame + 1) % (int)wallpaperFrames.size();
             }
         }
+#endif
         if (slideshowImages.size() > 1 && !slideshowNext &&
             now - slideshowShownAt >= 7000) {
             const size_t nextIndex = (slideshowIndex + 1) % slideshowImages.size();
@@ -728,10 +741,14 @@ int main(int argc, char** argv) {
         const Theme& theme = themes[themeIndex];
         SDL_SetRenderDrawColor(ren, theme.background.r, theme.background.g, theme.background.b, 255);
         SDL_RenderClear(ren);
+#if SDL_IMAGE_VERSION_ATLEAST(2, 6, 0)
         if (!wallpaperFrames.empty()) {
             const SDL_Rect dst = wallpaperRect(wallpaperW, wallpaperH, w, h, wallpaper.mode);
             SDL_RenderCopy(ren, wallpaperFrames[wallpaperFrame], nullptr, &dst);
         } else if (wallpaperTex) {
+#else
+        if (wallpaperTex) {
+#endif
             const SDL_Rect dst = wallpaperRect(wallpaperW, wallpaperH, w, h, wallpaper.mode);
             SDL_RenderCopy(ren, wallpaperTex, nullptr, &dst);
             if (slideshowNext) {

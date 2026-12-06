@@ -1,12 +1,12 @@
 # ninja log v7
-0	440	1796558656983838160	CMakeFiles/launchee.dir/src/launch.cpp.o	ee144f7f1d6aeab4
-1	690	1796558656984733273	CMakeFiles/launchee.dir/src/textfit.cpp.o	8cdbe5f008d580d1
-1	719	1796558656984621940	CMakeFiles/launchee.dir/src/icons.cpp.o	3ddfa90327419cdc
-1	1180	1796558656984307658	CMakeFiles/launchee.dir/src/screens.cpp.o	cc71a5b4e1699f58
-1	1286	1796558656984177687	CMakeFiles/launchee.dir/src/filebrowser.cpp.o	b1856e1d6b75cf8b
-1	1299	1796558656984098919	CMakeFiles/launchee.dir/src/ui.cpp.o	cc8a5e222769634b
-1	2266	1796558656984512008	CMakeFiles/launchee.dir/src/installed.cpp.o	ee0df223a0f8be77
-0	2319	1796558656983960933	CMakeFiles/launchee.dir/src/config.cpp.o	a5d21d8e22a68fcd
-1	2352	1796558656984391614	CMakeFiles/launchee.dir/src/settings.cpp.o	2f7d7c6211175d29
-0	3419	1796558656982181874	CMakeFiles/launchee.dir/src/main.cpp.o	2d65e64be8af9b67
-3419	3478	1796558660401183964	launchee	51e56673c08bb8d8
+0	324	1796558938694395092	CMakeFiles/launchee.dir/src/launch.cpp.o	1b521b39275acf3
+1	659	1796558938695853517	CMakeFiles/launchee.dir/src/icons.cpp.o	2009d97af6ecb3a5
+1	723	1796558938695947500	CMakeFiles/launchee.dir/src/textfit.cpp.o	e93b5dbaf4f49952
+1	1202	1796558938695238014	CMakeFiles/launchee.dir/src/ui.cpp.o	d5790d15fced1bbb
+1	1300	1796558938695565430	CMakeFiles/launchee.dir/src/screens.cpp.o	4a83ffca5004e8b
+1	1593	1796558938695406875	CMakeFiles/launchee.dir/src/filebrowser.cpp.o	611e99183654e3bc
+1	2044	1796558938695691267	CMakeFiles/launchee.dir/src/settings.cpp.o	9fc3ce51efc4a146
+1	2326	1796558938695118222	CMakeFiles/launchee.dir/src/config.cpp.o	c3b9d80181b5e347
+1	2509	1796558938695757756	CMakeFiles/launchee.dir/src/installed.cpp.o	b38ff9fb6089866d
+0	3179	1796558938693395091	CMakeFiles/launchee.dir/src/main.cpp.o	ec67e660b060569c
+3180	3245	1796558941873397892	launchee	51e56673c08bb8d8

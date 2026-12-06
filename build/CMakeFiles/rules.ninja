@@ -44,7 +44,7 @@ rule CUSTOM_COMMAND
 # Rule for re-running cmake.
 
 rule RERUN_CMAKE
-  command = /usr/bin/cmake --regenerate-during-build -S"/home/karelk/Projekty/app launcher/rev 32/launcher" -B"/home/karelk/Projekty/app launcher/rev 32/launcher/build"
+  command = /usr/bin/cmake --regenerate-during-build -S"/home/karelk/Projekty/app launcher/rev 33/launcher" -B"/home/karelk/Projekty/app launcher/rev 33/launcher/build"
   description = Re-running CMake...
   generator = 1
 
