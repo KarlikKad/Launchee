@@ -65,4 +65,5 @@ Apps can be added from the launcher UI. No manual configuration is required.
 
 ## License
 
-This project is open source. Licensing details will be added in a future revision.
+Launchee is released under the MIT License. See the [LICENSE](LICENSE) file
+for the complete license text.
