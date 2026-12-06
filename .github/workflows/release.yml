@@ -1,0 +1,100 @@
+name: Build and publish releases
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build AppImage in Docker
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "$VERSION" > packaging/VERSION
+          ./build-appimage.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: dist/*.AppImage
+
+  debian:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Debian package in Docker
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          docker run --rm \
+            -e VERSION="$VERSION" \
+            -v "$GITHUB_WORKSPACE":/src \
+            debian:bookworm-slim \
+            bash -lc '
+              set -e
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                build-essential cmake debhelper libsdl2-dev \
+                libsdl2-image-dev libsdl2-ttf-dev nlohmann-json3-dev
+              cp -a /src /tmp/launchee
+              cd /tmp/launchee
+              sed -i "s/0.1.0/${VERSION}/" packaging/debian/changelog
+              cp -r packaging/debian debian
+              dpkg-buildpackage -us -uc -b
+              cp /tmp/*.deb /src/dist/
+            '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debian
+          path: dist/*.deb
+
+  arch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Arch package in Docker
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          docker run --rm \
+            -e VERSION="$VERSION" \
+            -v "$GITHUB_WORKSPACE":/src \
+            -w /src/packaging \
+            archlinux:base-devel \
+            bash -lc '
+              set -e
+              pacman -Sy --noconfirm cmake ninja sdl2 sdl2_image sdl2_ttf nlohmann-json
+              sed -i "s/^pkgver=.*/pkgver=${VERSION}/" PKGBUILD
+              useradd -m builder
+              chown -R builder:builder /src
+              su builder -c "makepkg --syncdeps --noconfirm --cleanbuild"
+            '
+          mkdir -p dist
+          cp packaging/*.pkg.tar.zst dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch
+          path: dist/*.pkg.tar.zst
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [appimage, debian, arch]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Launchee $GITHUB_REF_NAME" \
+            --generate-notes
