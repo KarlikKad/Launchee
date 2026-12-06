@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.KarlikKad.LivingDeck</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>LivingDeck</name>
+  <summary>Fullscreen, controller-friendly Linux app launcher</summary>
+  <description>
+    <p>
+      LivingDeck is a fullscreen application launcher designed for keyboard
+      and gamepad use.
+    </p>
+    <p>
+      Add and organize applications, customize the appearance with themes and
+      wallpapers, and navigate the launcher with a keyboard or multiple
+      connected controllers.
+    </p>
+  </description>
+  <launchable type="desktop-id">livingdeck.desktop</launchable>
+  <provides>
+    <binary>livingdeck</binary>
+  </provides>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>launcher</keyword>
+    <keyword>gamepad</keyword>
+    <keyword>controller</keyword>
+    <keyword>applications</keyword>
+  </keywords>
+  <developer id="io.github.karlikkad">
+    <name>KarlikKad</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <url type="homepage">https://github.com/KarlikKad/LivingDeck</url>
+  <url type="bugtracker">https://github.com/KarlikKad/LivingDeck/issues</url>
+  <releases>
+    <release version="0.2.2" date="2026-12-06"/>
+  </releases>
+</component>

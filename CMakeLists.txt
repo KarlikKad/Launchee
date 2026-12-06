@@ -41,6 +41,8 @@ if(LIVINGDECK_STATIC_STDLIB)
 endif()
 
 install(TARGETS livingdeck RUNTIME DESTINATION bin)
+install(FILES packaging/io.github.KarlikKad.LivingDeck.metainfo.xml
+        DESTINATION share/metainfo)
 
 include(CTest)
 if(BUILD_TESTING)

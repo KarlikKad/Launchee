@@ -10,8 +10,9 @@ This is the working checklist for remaining release and maintenance tasks.
       and push to `master`.
 - [x] Verify that multiple controllers share the cursor and continue working
       after disconnect/reconnect.
-- [ ] Add AppStream metadata (application ID, summary, categories, launchable,
-      license, screenshots, and release information).
+- [x] Add AppStream metadata (application ID, summary, categories, launchable,
+      licenses, and release information).
+- [ ] Capture and add application screenshots to the AppStream metadata.
 
 ## Reliability and testing
 
@@ -52,6 +53,7 @@ This is the working checklist for remaining release and maintenance tasks.
 - [x] Add automated settings JSON tests.
 - [x] Test app and settings JSON save/load round trips and write failures in CI.
 - [x] Verify multi-controller input and controller reconnect behavior.
+- [x] Add AppStream metadata and install it with each package format.
 
 ## Deferred
 

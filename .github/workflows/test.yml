@@ -20,10 +20,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build \
             libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev \
-            nlohmann-json3-dev
+            nlohmann-json3-dev appstream
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
       - name: Build
         run: cmake --build build --parallel 2
       - name: Run tests
         run: ctest --test-dir build --output-on-failure
+      - name: Validate AppStream metadata
+        run: |
+          DESTDIR="$RUNNER_TEMP/livingdeck-stage" cmake --install build --prefix /usr
+          appstreamcli validate --no-net \
+            "$RUNNER_TEMP/livingdeck-stage/usr/share/metainfo/io.github.KarlikKad.LivingDeck.metainfo.xml"

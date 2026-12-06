@@ -10,6 +10,7 @@ A fullscreen, controller-friendly Linux app launcher built with C++17 and SDL2.
 - Themes, wallpapers, animated GIF/WEBP wallpapers, and slideshow folders
 - App icons and configurable tile layouts
 - Portable AppImage packaging
+- AppStream metadata for software catalogs
 
 ## Dependencies
 
