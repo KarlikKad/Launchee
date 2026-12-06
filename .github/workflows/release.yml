@@ -106,7 +106,7 @@ jobs:
                 /src/packaging/launchee.spec > "$TOP/SPECS/launchee.spec"
               rpmbuild -ba "$TOP/SPECS/launchee.spec" \
                 --define "_topdir $TOP"
-              cp "$TOP"/RPMS/*/*.rpm /src/dist/
+              cp "$TOP"/RPMS/*/launchee-[0-9]*.rpm /src/dist/
             '
       - uses: actions/upload-artifact@v4
         with:
