@@ -43,7 +43,8 @@ The optional AppImage build uses Docker:
 
 ## Packages
 
-GitHub Actions builds three formats when a version tag is pushed:
+GitHub Actions builds three formats and publishes them in the GitHub Releases
+section when a version tag is pushed:
 
 - Arch Linux: `.pkg.tar.zst`
 - Debian/Ubuntu: `.deb`
