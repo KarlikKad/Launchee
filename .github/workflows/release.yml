@@ -51,7 +51,7 @@ jobs:
                 libsdl2-image-dev libsdl2-ttf-dev nlohmann-json3-dev
               cp -a /src /tmp/livingdeck
               cd /tmp/livingdeck
-              sed -i "s/0.1.0/${VERSION}/" packaging/debian/changelog
+              sed -i "1s/([^)]*)/(${VERSION}-1)/" packaging/debian/changelog
               cp -r packaging/debian debian
               dpkg-buildpackage -us -uc -b
               cp /tmp/livingdeck_*.deb /src/dist/

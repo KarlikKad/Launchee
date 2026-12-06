@@ -1,5 +1,5 @@
-livingdeck (0.1.0-1) unstable; urgency=medium
+livingdeck (0.2.0-1) unstable; urgency=medium
 
-  * Initial Debian package.
+  * Detect controllers connected before startup.
 
  -- KarlikKad <KarlikKad@users.noreply.github.com>  Sun, 06 Dec 2026 12:00:00 +0000

@@ -239,9 +239,11 @@ int main(int argc, char** argv) {
         const auto dbPath = configDir / "gamecontrollerdb.txt";
         if (std::filesystem::exists(dbPath, mapEc)) {
             SDL_GameControllerAddMappingsFromFile(dbPath.string().c_str());
-            openFirstPad();
         }
     }
+    // Detect controllers that were already connected before LivingDeck started.
+    // SDL_CONTROLLERDEVICEADDED only covers controllers plugged in afterwards.
+    openFirstPad();
     std::error_code themeEc;
     std::filesystem::create_directories(themesPath, themeEc);
     auto seedTheme = [&](const char* filename, const char* jsonText) {
