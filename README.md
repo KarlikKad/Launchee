@@ -41,6 +41,16 @@ The optional AppImage build uses Docker:
 ./build-appimage.sh
 ```
 
+## Packages
+
+GitHub Actions builds three formats when a version tag is pushed:
+
+- Arch Linux: `.pkg.tar.zst`
+- Debian/Ubuntu: `.deb`
+- Other distributions: portable `.AppImage`
+
+Create a release tag such as `v0.1.0` to trigger the package workflow.
+
 ## Configuration
 
 The launcher stores app and user settings in:

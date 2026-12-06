@@ -1,0 +1,26 @@
+pkgname=launchee
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Fullscreen, controller-friendly Linux app launcher"
+arch=('x86_64')
+url="https://github.com/KarlikKad/Launchee"
+license=('MIT')
+depends=('sdl2' 'sdl2_image' 'sdl2_ttf' 'nlohmann-json')
+makedepends=('cmake' 'ninja')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/KarlikKad/Launchee/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+    cmake -S "Launchee-$pkgver" -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build build
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+    install -Dm644 "Launchee-$pkgver/packaging/launcher.desktop" \
+        "$pkgdir/usr/share/applications/launchee.desktop"
+    install -Dm644 "Launchee-$pkgver/packaging/launchee.png" \
+        "$pkgdir/usr/share/icons/hicolor/256x256/apps/launchee.png"
+}
