@@ -38,8 +38,9 @@ jobs:
           appimage="$(find dist -maxdepth 1 -name '*.AppImage' -print -quit)"
           test -n "$appimage"
           chmod +x "$appimage"
-          docker run --rm -v "$GITHUB_WORKSPACE/dist":/dist livingdeck-appimage-builder \
-            bash -lc 'cd /dist && APPIMAGE_EXTRACT_AND_RUN=1 "./$(basename "$(find . -maxdepth 1 -name "*.AppImage" -print -quit)")" --appimage-extract >/dev/null'
+          docker run --rm -e APPIMAGE_EXTRACT_AND_RUN=0 \
+            -v "$GITHUB_WORKSPACE/dist":/dist livingdeck-appimage-builder \
+            bash -lc 'cd /dist && "./$(basename "$(find . -maxdepth 1 -name "*.AppImage" -print -quit)")" --appimage-extract >/dev/null'
           test -x dist/squashfs-root/usr/bin/livingdeck
           test -f dist/squashfs-root/usr/share/applications/livingdeck.desktop
           test -f dist/squashfs-root/usr/share/icons/hicolor/256x256/apps/livingdeck.png
