@@ -44,6 +44,37 @@ Panel beginPanel(const Gfx& g, const Theme& theme, const std::string& title, int
                  rect.y + footerTop, lineSkip, lines, theme.muted};
 }
 
+struct LanguageLayout {
+    int pw, th, rowH, lineSkip, selectorTop, optionTop, optionStep, ph;
+    SDL_Rect options[2];
+};
+
+LanguageLayout languageLayout(const Gfx& g) {
+    const int th = textHeight(g);
+    const int pw = std::min(g.w * 9 / 10, 1100);
+    const int rowH = th * 2;
+    const int lineSkip = g.font ? TTF_FontLineSkip(g.font) : th;
+    const int descriptionLines = std::max(
+        (int)fitLines(g.font, "Select a language. You can change it later in Settings.", pw - 64, 0).size(),
+        (int)fitLines(g.font, "Vyberte jazyk. Později jej můžete změnit v Nastavení.", pw - 64, 0).size());
+    const int selectorTop = th * 5 + std::max(0, descriptionLines - 1) * lineSkip;
+    const int optionTop = selectorTop + rowH + th / 3;
+    const int optionStep = rowH + th / 6;
+    const int hintLines = std::max(
+        (int)fitSegments(g.font, "Use Up/Down to choose a language    A to continue", pw - 64, 3).size(),
+        (int)fitSegments(g.font, "Nahoru/dolů: vyberte jazyk    A: pokračovat", pw - 64, 3).size());
+    const int optionsBottom = optionTop + optionStep + rowH;
+    const int ph = optionsBottom + th / 2 + hintLines * lineSkip + th * 2;
+    const int panelX = (g.w - pw) / 2;
+    const int panelY = std::max(20, (g.h - ph) / 2);
+    SDL_Rect options[2];
+    for (int i = 0; i < 2; ++i)
+        options[i] = SDL_Rect{panelX + pw / 6, panelY + optionTop + i * optionStep,
+                              pw * 2 / 3, rowH - 8};
+    return LanguageLayout{pw, th, rowH, lineSkip, selectorTop, optionTop, optionStep, ph,
+                          {options[0], options[1]}};
+}
+
 void menuRow(const Gfx& g, const Theme& theme, const Panel& p, bool selected, const std::string& label, int index) {
     SDL_Rect row{p.rect.x + 24, p.rowsTop + index * p.rowStep, p.rect.w - 48, p.rowH};
     fillRect(g, row, selected ? theme.accent : SDL_Color{65, 65, 75, 255});
@@ -109,6 +140,19 @@ void SettingsScreen::draw(const Gfx& g, const Theme& theme) const {
 
 LanguageScreen::LanguageScreen(AppContext& c) : ctx(c), selected(isCzech() ? 1 : 0) {}
 
+void LanguageScreen::mouseMove(int x, int y, const Gfx& g) {
+    const LanguageLayout layout = languageLayout(g);
+    for (int i = 0; i < 2; ++i) {
+        const SDL_Rect& option = layout.options[i];
+        if (x >= option.x && x < option.x + option.w &&
+            y >= option.y && y < option.y + option.h) {
+            selected = i;
+            setLanguage(i == 1 ? "cs" : "en");
+            return;
+        }
+    }
+}
+
 void LanguageScreen::press(Btn b) {
     switch (b) {
         case Btn::Left:
@@ -116,6 +160,7 @@ void LanguageScreen::press(Btn b) {
         case Btn::Up:
         case Btn::Down:
             selected = 1 - selected;
+            setLanguage(selected == 1 ? "cs" : "en");
             break;
         case Btn::A:
         case Btn::Start:
@@ -132,44 +177,35 @@ void LanguageScreen::press(Btn b) {
 
 void LanguageScreen::draw(const Gfx& g, const Theme& theme) const {
     dimScreen(g);
-    const int th = textHeight(g);
-    const int pw = std::min(g.w * 9 / 10, 1100);
-    const int rowH = th * 2;
-    const int lineSkip = g.font ? TTF_FontLineSkip(g.font) : th;
-    const std::string description =
-        localizeText("Select a language / Vyberte jazyk. Change it later in Settings / Změnit lze v Nastavení.");
-    const std::vector<std::string> descriptionLines = fitLines(g.font, description, pw - 64, 0);
-    const int selectorTop = th * 5 + std::max(0, (int)descriptionLines.size() - 1) * lineSkip;
-    const int optionTop = selectorTop + rowH + th / 3;
-    const int optionStep = rowH + th / 6;
-    const std::string hintText =
-        "Up/Down: choose language    A: continue    /    Nahoru/dolů: vybrat    A: pokračovat";
-    const auto hintLines = fitSegments(g.font, localizeText(hintText), pw - 64, 3);
-    const int optionsBottom = optionTop + optionStep + rowH;
-    const int ph = optionsBottom + th / 2 + (int)hintLines.size() * lineSkip + th * 2;
-    SDL_Rect panel{(g.w - pw) / 2, std::max(20, (g.h - ph) / 2), pw, ph};
+    const LanguageLayout layout = languageLayout(g);
+    const int th = layout.th;
+    const int pw = layout.pw;
+    SDL_Rect panel{(g.w - pw) / 2, std::max(20, (g.h - layout.ph) / 2), pw, layout.ph};
     fillRect(g, panel, theme.tile);
-    drawText(g, "Choose your language / Vyberte jazyk", g.w / 2, panel.y + th * 2,
+    drawText(g, "Choose your language", g.w / 2, panel.y + th * 2,
              theme.accent, true);
+    const auto descriptionLines = fitLines(g.font, localizeText(
+        "Select a language. You can change it later in Settings."), pw - 64, 0);
     for (size_t i = 0; i < descriptionLines.size(); ++i)
-        drawText(g, descriptionLines[i], g.w / 2, panel.y + th * 4 + (int)i * lineSkip,
+        drawText(g, descriptionLines[i], g.w / 2, panel.y + th * 4 + (int)i * layout.lineSkip,
                  theme.foreground, true);
 
-    const char* labels[] = {"English", "Čeština"};
-    SDL_Rect selector{panel.x + pw / 6, panel.y + selectorTop, pw * 2 / 3, rowH - 8};
+    const char* labels[] = {"English", "Czech"};
+    SDL_Rect selector{panel.x + pw / 6, panel.y + layout.selectorTop, pw * 2 / 3,
+                      layout.rowH - 8};
     fillRect(g, selector, SDL_Color{40, 40, 52, 255});
-    drawText(g, labels[selected], selector.x + 24, selector.y + (selector.h - th) / 2,
+    drawText(g, localizeText(labels[selected]), selector.x + 24, selector.y + (selector.h - th) / 2,
              SDL_Color{255, 255, 255, 255});
     drawText(g, "▾", selector.x + selector.w - th * 2, selector.y + (selector.h - th) / 2,
              SDL_Color{255, 255, 255, 255});
     for (int i = 0; i < 2; ++i) {
-        SDL_Rect option{panel.x + pw / 6, panel.y + optionTop + i * optionStep,
-                        pw * 2 / 3, rowH - 8};
+        SDL_Rect option = layout.options[i];
         fillRect(g, option, i == selected ? theme.accent : SDL_Color{65, 65, 75, 255});
-        drawText(g, labels[i], g.w / 2, option.y + (option.h - th) / 2,
+        drawText(g, localizeText(labels[i]), g.w / 2, option.y + (option.h - th) / 2,
                  SDL_Color{255, 255, 255, 255}, true);
     }
-    drawHint(g, hintText, pw - 48, panel.y + ph - th);
+    drawHint(g, "Use Up/Down to choose a language    A to continue", pw - 48,
+             panel.y + layout.ph - th);
 }
 
 // ---------------------------------------------------------------- TilesScreen

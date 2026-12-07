@@ -689,6 +689,10 @@ int main(int argc, char** argv) {
                         }
                     }
                     break;
+                case SDL_MOUSEMOTION:
+                    if (!screens.empty() && !form)
+                        screens.back()->mouseMove(e.motion.x, e.motion.y, Gfx{ren, font, w, h});
+                    break;
                 case SDL_KEYDOWN:
                     switch (e.key.keysym.sym) {
                         case SDLK_LEFT:  press(Btn::Left); break;

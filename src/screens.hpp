@@ -53,6 +53,7 @@ public:
     virtual ~Screen() = default;
     virtual void press(Btn b) = 0;
     virtual void draw(const Gfx& g, const Theme& theme) const = 0;
+    virtual void mouseMove(int, int, const Gfx&) {}
     virtual void text(const std::string&) {}   // physical keyboard typing
     virtual void backspace() {}
     virtual bool typing() const { return false; }  // an on-screen keyboard is open
@@ -76,6 +77,7 @@ public:
     explicit LanguageScreen(AppContext& c);
     void press(Btn b) override;
     void draw(const Gfx& g, const Theme& theme) const override;
+    void mouseMove(int x, int y, const Gfx& g) override;
 private:
     AppContext& ctx;
     int selected = 0;

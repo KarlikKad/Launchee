@@ -7,6 +7,10 @@ int main() {
     setenv("LIVINGDECK_LANG", "cs", 1);
     assert(isCzech());
     assert(localizeText("Settings") == "Nastavení");
+    assert(localizeText("Choose your language") == "Vyberte jazyk");
+    assert(localizeText("Czech") == "Čeština");
+    assert(localizeText("Select a language. You can change it later in Settings.") ==
+           "Vyberte jazyk. Později jej můžete změnit v Nastavení.");
     assert(localizeText("Keyboard layout: QWERTZ") == "Rozložení klávesnice: QWERTZ");
     assert(localizeText("Show app icons: On") == "Zobrazovat ikony aplikací: Zapnuto");
     assert(localizeText("Layout: 2 rows, scroll sideways") == "Rozvržení: 2 řady, posun do stran");
@@ -18,6 +22,8 @@ int main() {
     setenv("LIVINGDECK_LANG", "en", 1);
     assert(!isCzech());
     assert(localizeText("Settings") == "Settings");
+    assert(localizeText("Choose your language") == "Choose your language");
+    assert(localizeText("Czech") == "Czech");
 
     unsetenv("LIVINGDECK_LANG");
     unsetenv("LC_ALL");

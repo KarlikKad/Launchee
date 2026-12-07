@@ -36,6 +36,12 @@ bool localeIsCzech(const char* locale) {
 const std::unordered_map<std::string, std::string>& translations() {
     static const std::unordered_map<std::string, std::string> values = {
         {"Settings", "Nastavení"},
+        {"Choose your language", "Vyberte jazyk"},
+        {"Select a language. You can change it later in Settings.", "Vyberte jazyk. Později jej můžete změnit v Nastavení."},
+        {"Use Up/Down to choose a language    A to continue",
+         "Nahoru/dolů: vyberte jazyk    A: pokračovat"},
+        {"English", "English"},
+        {"Czech", "Čeština"},
         {"Themes", "Motivy"},
         {"Wallpaper", "Tapeta"},
         {"Tiles", "Dlaždice"},
