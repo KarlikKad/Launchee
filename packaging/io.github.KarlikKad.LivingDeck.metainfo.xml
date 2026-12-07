@@ -57,6 +57,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.2.5" date="2026-12-07">
+      <description>
+        <p>Fix overlapping text in the first-run language selection dialog.</p>
+        <p xml:lang="cs">Oprava překrývání textu při výběru jazyka při prvním spuštění.</p>
+      </description>
+    </release>
     <release version="0.2.4" date="2026-12-07">
       <description>
         <p>LivingDeck now includes Czech translations, asks for a language on first launch, remembers the choice, and lets you change it later in Settings.</p>

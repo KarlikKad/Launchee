@@ -1,5 +1,5 @@
 Name:           livingdeck
-Version:        0.2.4
+Version:        0.2.5
 Release:        1%{?dist}
 Summary:        Fullscreen controller-friendly Linux app launcher
 License:        MIT
@@ -37,6 +37,9 @@ DESTDIR=%{buildroot} cmake --install build
 %{_datadir}/metainfo/io.github.KarlikKad.LivingDeck.metainfo.xml
 
 %changelog
+* Mon Dec 07 2026 KarlikKad <KarlikKad@users.noreply.github.com> - 0.2.5-1
+- Wrap first-run language dialog text to prevent overlap
+
 * Mon Dec 07 2026 KarlikKad <KarlikKad@users.noreply.github.com> - 0.2.4-1
 - Add Czech translation and persistent first-run language selection
 - Add language selectors to the English and Czech website

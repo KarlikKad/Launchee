@@ -1,5 +1,5 @@
 pkgname=livingdeck
-pkgver=0.2.4
+pkgver=0.2.5
 pkgrel=1
 pkgdesc="Fullscreen, controller-friendly Linux app launcher"
 arch=('x86_64')
