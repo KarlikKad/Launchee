@@ -19,8 +19,4 @@ build() {
 
 package() {
     DESTDIR="$pkgdir" cmake --install build
-    install -Dm644 "LivingDeck-$pkgver/packaging/livingdeck.desktop" \
-        "$pkgdir/usr/share/applications/livingdeck.desktop"
-    install -Dm644 "LivingDeck-$pkgver/packaging/livingdeck.png" \
-        "$pkgdir/usr/share/icons/hicolor/256x256/apps/livingdeck.png"
 }

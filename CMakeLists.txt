@@ -41,6 +41,10 @@ if(LIVINGDECK_STATIC_STDLIB)
 endif()
 
 install(TARGETS livingdeck RUNTIME DESTINATION bin)
+install(FILES packaging/livingdeck.desktop
+        DESTINATION share/applications)
+install(FILES packaging/livingdeck.png
+        DESTINATION share/icons/hicolor/256x256/apps)
 install(FILES packaging/io.github.KarlikKad.LivingDeck.metainfo.xml
         DESTINATION share/metainfo)
 

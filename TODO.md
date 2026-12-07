@@ -4,11 +4,6 @@ This is the working checklist for remaining release and maintenance tasks.
 
 ## Next up
 
-## Reliability and testing
-- [ ] Add CI build/test jobs for Arch, Debian, Fedora, and the AppImage.
-- [ ] Check package contents and dependencies in CI, including desktop file and icon.
-- [ ] Document supported SDL controller mappings and any known limitations.
-
 ## User experience
 
 - [ ] Add configurable controller bindings and a way to restore defaults.
@@ -56,6 +51,9 @@ This is the working checklist for remaining release and maintenance tasks.
       the `.zsync` sidecar.
 - [x] Start fresh installs with a light theme while preserving existing theme
       selections and legacy theme-index settings.
+- [x] Add CI build/test jobs for Arch, Debian, Fedora, and the AppImage.
+- [x] Check package contents and dependencies in CI, including desktop file and icon.
+- [x] Document supported SDL controller mappings and known limitations.
 
 ## Deferred
 

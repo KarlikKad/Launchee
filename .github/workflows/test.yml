@@ -30,5 +30,8 @@ jobs:
       - name: Validate AppStream metadata
         run: |
           DESTDIR="$RUNNER_TEMP/livingdeck-stage" cmake --install build --prefix /usr
+          test -x "$RUNNER_TEMP/livingdeck-stage/usr/bin/livingdeck"
+          test -f "$RUNNER_TEMP/livingdeck-stage/usr/share/applications/livingdeck.desktop"
+          test -f "$RUNNER_TEMP/livingdeck-stage/usr/share/icons/hicolor/256x256/apps/livingdeck.png"
           appstreamcli validate --no-net \
             "$RUNNER_TEMP/livingdeck-stage/usr/share/metainfo/io.github.KarlikKad.LivingDeck.metainfo.xml"

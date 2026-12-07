@@ -28,10 +28,6 @@ cmake --build build
 
 %install
 DESTDIR=%{buildroot} cmake --install build
-install -Dm644 packaging/livingdeck.desktop \
-    %{buildroot}%{_datadir}/applications/livingdeck.desktop
-install -Dm644 packaging/livingdeck.png \
-    %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/livingdeck.png
 
 %files
 %license LICENSE

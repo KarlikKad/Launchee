@@ -20,6 +20,26 @@ choice is preselected from your system locale. You can also set
 - Portable AppImage packaging
 - AppStream metadata for software catalogs
 
+## Controller support
+
+LivingDeck uses SDL2 GameController mappings when available. The standard SDL
+button labels map as follows: D-pad navigates; **A** activates/launches; **B**
+backs out or cancels; **X** opens Settings; **Y** edits the selected app; and
+**Back/Select** quits from the main screen. Either shoulder button toggles focus
+on the Settings gear from the main screen. Button actions depend on the current
+screen. **Start** accepts a text-entry form or the first-launch language picker.
+
+The left stick navigates when its horizontal or vertical axis passes a threshold
+of 16,000 (SDL axis range is approximately -32,768 to 32,767). Navigation is
+triggered when crossing the threshold; holding the stick does not repeat.
+Connected controllers share navigation input. Devices without an SDL
+GameController mapping use a limited raw-joystick fallback: buttons 0–3 are
+A/B/X/Y, 4–5 toggle the Settings gear, 6 is Back, and 7 is Start; hat 0 and
+axes 0/1 provide directional input. These raw button numbers vary by device, so
+some unmapped controllers may need an SDL mapping database. Place
+`gamecontrollerdb.txt` in `~/.config/livingdeck/` to add mappings. There is
+currently no in-app button remapping.
+
 ## Dependencies
 
 - CMake
