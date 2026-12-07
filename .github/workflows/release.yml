@@ -35,12 +35,13 @@ jobs:
             bash /src/packaging/build-in-container.sh
       - name: Check AppImage contents
         run: |
+          set -euxo pipefail
           appimage="$(find dist -maxdepth 1 -name '*.AppImage' -print -quit)"
           test -n "$appimage"
           chmod +x "$appimage"
           docker run --rm \
             -v "$GITHUB_WORKSPACE/dist":/dist livingdeck-appimage-builder \
-            bash -lc 'set -e; cd /dist; appimage="$(find . -maxdepth 1 -name "*.AppImage" -print -quit)"; env -u APPIMAGE_EXTRACT_AND_RUN "$appimage" --appimage-extract'
+            bash -lc 'set -euxo pipefail; cd /dist; appimage="$(find . -maxdepth 1 -name "*.AppImage" -print -quit)"; env -u APPIMAGE_EXTRACT_AND_RUN "$appimage" --appimage-extract; ls -l squashfs-root/usr/bin/livingdeck'
           test -x dist/squashfs-root/usr/bin/livingdeck
           test -f dist/squashfs-root/usr/share/applications/livingdeck.desktop
           test -f dist/squashfs-root/usr/share/icons/hicolor/256x256/apps/livingdeck.png
