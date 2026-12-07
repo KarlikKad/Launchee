@@ -50,6 +50,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.2.3" date="2026-12-07">
+      <description>
+        <p>New installations now start with the light theme. The AppImage includes update information and a matching zsync sidecar.</p>
+      </description>
+    </release>
     <release version="0.2.2" date="2026-12-06"/>
   </releases>
 </component>

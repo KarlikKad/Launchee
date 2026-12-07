@@ -1,5 +1,5 @@
 Name:           livingdeck
-Version:        0.2.2
+Version:        0.2.3
 Release:        1%{?dist}
 Summary:        Fullscreen controller-friendly Linux app launcher
 License:        MIT
@@ -40,5 +40,9 @@ install -Dm644 packaging/livingdeck.png \
 %{_datadir}/icons/hicolor/256x256/apps/livingdeck.png
 
 %changelog
+* Mon Dec 07 2026 KarlikKad <KarlikKad@users.noreply.github.com> - 0.2.3-1
+- Default new installations to the light theme
+- Embed AppImage update information and publish zsync sidecars
+
 * Sun Dec 06 2026 KarlikKad <KarlikKad@users.noreply.github.com> - 0.2.2-1
 - Allow multiple controllers to share the same cursor
