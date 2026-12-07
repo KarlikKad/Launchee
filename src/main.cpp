@@ -28,6 +28,7 @@
 #include "nav.hpp"
 #include "screens.hpp"
 #include "settings.hpp"
+#include "theme_loader.hpp"
 #include "textfit.hpp"
 #include "wallpaper.hpp"
 #include "ui.hpp"
@@ -88,43 +89,6 @@ static SDL_Color foregroundFor(SDL_Color tile) {
 static SDL_Color mutedFor(SDL_Color foreground) {
     return foreground.r < 128 ? SDL_Color{82, 88, 102, 255}
                               : SDL_Color{190, 194, 207, 255};
-}
-
-#include <nlohmann/json.hpp>
-
-static std::vector<Theme> loadThemes(const std::filesystem::path& folder) {
-    std::vector<Theme> result;
-    std::error_code ec;
-    std::filesystem::create_directories(folder, ec);
-    for (const auto& item : std::filesystem::directory_iterator(folder, ec)) {
-        if (ec) break;
-        if (!item.is_regular_file() || item.path().extension() != ".json") continue;
-        std::ifstream in(item.path());
-        if (!in) continue;
-        try {
-            nlohmann::json j; in >> j;
-            auto rgb = [](const nlohmann::json& v) {
-                auto clamp=[](int x){ return (Uint8)std::max(0, std::min(255, x)); };
-                return SDL_Color{clamp(v.at(0).get<int>()), clamp(v.at(1).get<int>()),
-                                  clamp(v.at(2).get<int>()), 255};
-            };
-            const SDL_Color background = rgb(j.at("background"));
-            const SDL_Color tile = rgb(j.at("tile"));
-            const SDL_Color foreground = foregroundFor(tile);
-            result.push_back(Theme{j.value("name", item.path().stem().string()),
-                                   background, tile, rgb(j.at("accent")),
-                                   foreground, mutedFor(foreground)});
-        } catch (...) { /* Ignore malformed custom theme files. */ }
-    }
-    // Keep the new built-in theme out of the old alphabetical sequence so legacy
-    // numeric theme indices continue to refer to the same themes after upgrade.
-    std::sort(result.begin(), result.end(), [](const Theme& a, const Theme& b) {
-        const bool aDefault = a.name == "LivingDeck Light";
-        const bool bDefault = b.name == "LivingDeck Light";
-        if (aDefault != bDefault) return !aDefault;
-        return a.name < b.name;
-    });
-    return result;
 }
 
 static SDL_Rect settingsButtonRect(int w) {
@@ -312,7 +276,10 @@ int main(int argc, char** argv) {
     seedTheme("ocean.json", R"({"name":"Ocean","background":[8,22,36],"tile":[22,67,91],"accent":[60,205,220]})");
     seedTheme("violet.json", R"({"name":"Violet","background":[24,15,32],"tile":[68,38,82],"accent":[205,125,255]})");
     seedTheme("livingdeck-light.json", R"({"name":"LivingDeck Light","background":[239,242,248],"tile":[250,251,253],"accent":[43,91,164]})");
-    std::vector<Theme> themes = loadThemes(themesPath);
+    std::vector<Theme> themes = loadThemes(themesPath, [](const std::filesystem::path& file,
+                                                          const std::string& reason) {
+        std::fprintf(stderr, "Skipping theme '%s': %s\n", file.c_str(), reason.c_str());
+    });
     if (themes.empty()) {
         const SDL_Color tile{250, 251, 253, 255};
         const SDL_Color foreground = foregroundFor(tile);

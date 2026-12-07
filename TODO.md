@@ -4,21 +4,7 @@ This is the working checklist for remaining release and maintenance tasks.
 
 ## Next up
 
-- [x] Back up invalid `apps.json` and `settings.json` without overwriting the
-      originals, and document how to restore the timestamped backup.
-- [x] Add CI checks that build the app and run the JSON tests on every pull request
-      and push to `master`.
-- [x] Verify that multiple controllers share the cursor and continue working
-      after disconnect/reconnect.
-- [x] Add AppStream metadata (application ID, summary, categories, launchable,
-      licenses, and release information).
-- [x] Capture and add application screenshots to the AppStream metadata.
-
 ## Reliability and testing
-
-- [ ] Add tests for settings changes, legacy settings migration, and save failures.
-- [ ] Add tests for app configuration saving and filesystem error handling.
-- [ ] Exercise malformed theme JSON and report skipped theme files clearly.
 - [ ] Add CI build/test jobs for Arch, Debian, Fedora, and the AppImage.
 - [ ] Check package contents and dependencies in CI, including desktop file and icon.
 - [ ] Document supported SDL controller mappings and any known limitations.
@@ -61,6 +47,14 @@ This is the working checklist for remaining release and maintenance tasks.
 - [x] Test app and settings JSON save/load round trips and write failures in CI.
 - [x] Verify multi-controller input and controller reconnect behavior.
 - [x] Add AppStream metadata and install it with each package format.
+- [x] Back up invalid `apps.json` and `settings.json` without overwriting the
+      originals, and document how to restore the timestamped backup.
+- [x] Add CI checks that build the app and run the JSON tests on every pull request
+      and push to `master`.
+- [x] Capture application screenshots in AppStream metadata.
+- [x] Add tests for settings changes, legacy settings migration, and save failures.
+- [x] Add tests for app configuration saving and filesystem error handling.
+- [x] Exercise malformed theme JSON and report skipped theme files clearly.
 
 ## Deferred
 
