@@ -689,10 +689,6 @@ int main(int argc, char** argv) {
                         }
                     }
                     break;
-                case SDL_MOUSEMOTION:
-                    if (!screens.empty() && !form)
-                        screens.back()->mouseMove(e.motion.x, e.motion.y, Gfx{ren, font, w, h});
-                    break;
                 case SDL_KEYDOWN:
                     switch (e.key.keysym.sym) {
                         case SDLK_LEFT:  press(Btn::Left); break;
@@ -828,6 +824,20 @@ int main(int argc, char** argv) {
                 default: break;
             }
         }
+
+        // Mouse events use window coordinates, while dialog hit boxes use renderer pixels.
+        // Poll every frame and convert between them so hover preview works with display scaling
+        // and even when the pointer was already over a choice before the dialog appeared.
+        int mouseX = 0, mouseY = 0, windowW = 0, windowH = 0;
+        SDL_GetMouseState(&mouseX, &mouseY);
+        SDL_GetWindowSize(win, &windowW, &windowH);
+        if (!screens.empty() && !form && windowW > 0 && windowH > 0) {
+            mouseX = mouseX * w / windowW;
+            mouseY = mouseY * h / windowH;
+            screens.back()->mouseMove(mouseX, mouseY, Gfx{ren, font, w, h});
+        }
+        const int cursorMode = screens.empty() ? SDL_DISABLE : SDL_ENABLE;
+        if (SDL_ShowCursor(SDL_QUERY) != cursorMode) SDL_ShowCursor(cursorMode);
 
         // Apply the result of a finished add/edit form.
         if (form && form->result != AppForm::Result::Pending) {
