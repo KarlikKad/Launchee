@@ -57,6 +57,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.2.8" date="2026-12-07">
+      <description>
+        <p>Fix language chooser hover previews on scaled displays and show the pointer while menus are open.</p>
+        <p xml:lang="cs">Oprava náhledu jazyka při najetí na škálovaných obrazovkách a zobrazení kurzoru v otevřených nabídkách.</p>
+      </description>
+    </release>
     <release version="0.2.7" date="2026-12-07">
       <description>
         <p>Preview the interface language by hovering over English or Czech in the first-run language chooser.</p>

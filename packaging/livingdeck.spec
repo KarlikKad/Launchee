@@ -1,5 +1,5 @@
 Name:           livingdeck
-Version:        0.2.7
+Version:        0.2.8
 Release:        1%{?dist}
 Summary:        Fullscreen controller-friendly Linux app launcher
 License:        MIT
@@ -37,6 +37,9 @@ DESTDIR=%{buildroot} cmake --install build
 %{_datadir}/metainfo/io.github.KarlikKad.LivingDeck.metainfo.xml
 
 %changelog
+* Mon Dec 07 2026 KarlikKad <KarlikKad@users.noreply.github.com> - 0.2.8-1
+- Fix language preview hover handling with scaled mouse coordinates
+
 * Mon Dec 07 2026 KarlikKad <KarlikKad@users.noreply.github.com> - 0.2.7-1
 - Preview the selected language when hovering over the first-run language choices
 
