@@ -57,6 +57,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.2.4" date="2026-12-07">
+      <description>
+        <p>LivingDeck now includes Czech translations, asks for a language on first launch, remembers the choice, and lets you change it later in Settings.</p>
+        <p xml:lang="cs">LivingDeck nově obsahuje český překlad, při prvním spuštění se zeptá na jazyk, zapamatuje si jej a umožňuje jej později změnit v Nastavení.</p>
+      </description>
+    </release>
     <release version="0.2.3" date="2026-12-07">
       <description>
         <p>New installations now start with the light theme. The AppImage includes update information and a matching zsync sidecar.</p>

@@ -1,3 +1,10 @@
+livingdeck (0.2.4-1) unstable; urgency=medium
+
+  * Add Czech translations and a persistent first-run language picker.
+  * Add language selectors to both website language pages.
+
+ -- KarlikKad <KarlikKad@users.noreply.github.com>  Mon, 07 Dec 2026 18:30:00 +0000
+
 livingdeck (0.2.3-1) unstable; urgency=medium
 
   * Default new installations to the light theme.
