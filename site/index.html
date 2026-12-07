@@ -19,7 +19,13 @@
         <a href="#features">Features</a>
         <a href="#screenshots">Screenshots</a>
         <a href="https://github.com/KarlikKad/LivingDeck">Source</a>
-        <a href="cs/">Česky</a>
+        <label class="language-picker">
+          <span class="sr-only">Select language</span>
+          <select aria-label="Select language" onchange="window.location.href=this.value">
+            <option value="./" selected>English</option>
+            <option value="cs/">Čeština</option>
+          </select>
+        </label>
         <a class="nav-download" href="https://github.com/KarlikKad/LivingDeck/releases/latest">Download</a>
       </nav>
     </header>

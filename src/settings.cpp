@@ -72,11 +72,14 @@ bool loadUserSettings(const fs::path& path, UserSettings& settings, std::string&
             return true;
         };
         if (!stringField("theme", parsed.theme) ||
+            !stringField("language", parsed.language) ||
             !stringField("wallpaper", parsed.wallpaper) ||
             !stringField("wallpaperSlideshow", parsed.wallpaperSlideshow) ||
             !stringField("wallpaperMode", parsed.wallpaperMode) ||
             !stringField("animations", parsed.animations) ||
             !stringField("tileLayout", parsed.tileLayout)) return false;
+        if (!parsed.language.empty() && parsed.language != "en" && parsed.language != "cs")
+            return reject("'language' must be en or cs");
 
         if (j.contains("keyboardLayout")) {
             const auto& k = j["keyboardLayout"];
@@ -140,6 +143,7 @@ bool saveUserSettings(const fs::path& path, const UserSettings& s) {
         if (!out) return false;
         nlohmann::json j = nlohmann::json::object();
         j["theme"] = s.theme;
+        j["language"] = s.language;
         j["keyboardLayout"] = kLayoutNames[std::clamp(s.keyboardLayout, 0, 2)];
         j["wallpaper"] = s.wallpaper;
         j["wallpaperSlideshow"] = s.wallpaperSlideshow;

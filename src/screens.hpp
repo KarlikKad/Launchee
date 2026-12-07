@@ -32,6 +32,7 @@ struct AppContext {
     std::vector<Theme>* themes = nullptr;
     int* themeIndex = nullptr;
     int* keyboardLayout = nullptr;
+    std::string* language = nullptr;
     std::function<void()> saveSettings;                 // theme or keyboard layout changed
     std::function<void(const std::string&)> setStatus;  // short message at the top of the screen
     std::function<void(int)> deleteApp;                 // remove app #i, save, refresh the grid
@@ -67,6 +68,17 @@ public:
 private:
     AppContext& ctx;
     int row = 0;
+};
+
+// Shown once when no language preference exists; the choice is saved immediately.
+class LanguageScreen : public Screen {
+public:
+    explicit LanguageScreen(AppContext& c);
+    void press(Btn b) override;
+    void draw(const Gfx& g, const Theme& theme) const override;
+private:
+    AppContext& ctx;
+    int selected = 0;
 };
 
 // Wallpaper image/slideshow, how it fits the screen, and how much it is darkened.

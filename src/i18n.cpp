@@ -9,6 +9,8 @@
 
 namespace {
 
+int gLanguageOverride = -1;
+
 bool startsWith(const std::string& value, const char* prefix) {
     const std::string p(prefix);
     return value.size() >= p.size() && value.compare(0, p.size(), p) == 0;
@@ -38,6 +40,8 @@ const std::unordered_map<std::string, std::string>& translations() {
         {"Wallpaper", "Tapeta"},
         {"Tiles", "Dlaždice"},
         {"Keyboard layout: ", "Rozložení klávesnice: "},
+        {"Language: ", "Jazyk: "},
+        {"Czech", "Čeština"},
         {"Apps", "Aplikace"},
         {"Done", "Hotovo"},
         {"D-pad / arrows select    A choose    B close", "D-pad / šipky: pohyb    A: vybrat    B: zavřít"},
@@ -147,6 +151,7 @@ const std::unordered_map<std::string, std::string>& translations() {
 }  // namespace
 
 bool isCzech() {
+    if (gLanguageOverride >= 0) return gLanguageOverride == 1;
     if (const char* override = std::getenv("LIVINGDECK_LANG")) {
         std::string value(override);
         std::transform(value.begin(), value.end(), value.begin(),
@@ -159,6 +164,12 @@ bool isCzech() {
         if (locale && *locale) return localeIsCzech(locale);
     }
     return false;
+}
+
+void setLanguage(const std::string& language) {
+    if (language == "cs") gLanguageOverride = 1;
+    else if (language == "en") gLanguageOverride = 0;
+    else gLanguageOverride = -1;
 }
 
 std::string localizeText(const std::string& text) {

@@ -62,12 +62,16 @@ void footer(const Gfx& g, const Panel& p) {
 
 void SettingsScreen::press(Btn b) {
     switch (b) {
-        case Btn::Up:   row = (row + 5) % 6; break;
-        case Btn::Down: row = (row + 1) % 6; break;
+        case Btn::Up:   row = (row + 6) % 7; break;
+        case Btn::Down: row = (row + 1) % 7; break;
         case Btn::Left:
         case Btn::Right:
             if (row == 3) {
                 *ctx.keyboardLayout = (*ctx.keyboardLayout + (b == Btn::Right ? 1 : 2)) % 3;
+                ctx.saveSettings();
+            } else if (row == 5) {
+                *ctx.language = *ctx.language == "cs" ? "en" : "cs";
+                setLanguage(*ctx.language);
                 ctx.saveSettings();
             }
             break;
@@ -77,7 +81,11 @@ void SettingsScreen::press(Btn b) {
             else if (row == 2) next = std::make_unique<TilesScreen>(ctx);
             else if (row == 3) { *ctx.keyboardLayout = (*ctx.keyboardLayout + 1) % 3; ctx.saveSettings(); }
             else if (row == 4) next = std::make_unique<AppsScreen>(ctx);
-            else closed = true;
+            else if (row == 5) {
+                *ctx.language = *ctx.language == "cs" ? "en" : "cs";
+                setLanguage(*ctx.language);
+                ctx.saveSettings();
+            } else closed = true;
             break;
         case Btn::B:
         case Btn::Back: closed = true; break;
@@ -86,15 +94,70 @@ void SettingsScreen::press(Btn b) {
 }
 
 void SettingsScreen::draw(const Gfx& g, const Theme& theme) const {
-    Panel p = beginPanel(g, theme, "Settings", 6, "D-pad / arrows select    A choose    B close");
+    Panel p = beginPanel(g, theme, "Settings", 7, "D-pad / arrows select    A choose    B close");
     const char* layoutName = *ctx.keyboardLayout == 0 ? "QWERTY" : (*ctx.keyboardLayout == 1 ? "QWERTZ" : "ABCD");
     menuRow(g, theme, p, row == 0, "Themes  >", 0);
     menuRow(g, theme, p, row == 1, "Wallpaper  >", 1);
     menuRow(g, theme, p, row == 2, "Tiles  >", 2);
     menuRow(g, theme, p, row == 3, std::string("Keyboard layout: ") + layoutName, 3);
     menuRow(g, theme, p, row == 4, "Apps  >", 4);
-    menuRow(g, theme, p, row == 5, "Done", 5);
+    menuRow(g, theme, p, row == 5,
+            std::string("Language: <  ") + (*ctx.language == "cs" ? "Čeština" : "English") + "  >", 5);
+    menuRow(g, theme, p, row == 6, "Done", 6);
     footer(g, p);
+}
+
+LanguageScreen::LanguageScreen(AppContext& c) : ctx(c), selected(isCzech() ? 1 : 0) {}
+
+void LanguageScreen::press(Btn b) {
+    switch (b) {
+        case Btn::Left:
+        case Btn::Right:
+        case Btn::Up:
+        case Btn::Down:
+            selected = 1 - selected;
+            break;
+        case Btn::A:
+        case Btn::Start:
+            *ctx.language = selected == 1 ? "cs" : "en";
+            setLanguage(*ctx.language);
+            ctx.saveSettings();
+            closed = true;
+            break;
+        default:
+            // Make the first-run language choice explicit; it cannot be dismissed accidentally.
+            break;
+    }
+}
+
+void LanguageScreen::draw(const Gfx& g, const Theme& theme) const {
+    dimScreen(g);
+    const int th = textHeight(g);
+    const int pw = std::min(g.w * 7 / 10, 760);
+    const int rowH = th * 3;
+    const int ph = th * 17;
+    SDL_Rect panel{(g.w - pw) / 2, (g.h - ph) / 2, pw, ph};
+    fillRect(g, panel, theme.tile);
+    drawText(g, "Choose your language / Vyberte jazyk", g.w / 2, panel.y + th * 2,
+             theme.accent, true);
+    drawText(g, "Select a language / Vyberte jazyk. Change it later in Settings / Změnit lze v Nastavení.",
+             g.w / 2, panel.y + th * 4, theme.foreground, true);
+
+    const char* labels[] = {"English", "Čeština"};
+    SDL_Rect selector{panel.x + pw / 6, panel.y + th * 5, pw * 2 / 3, rowH - 8};
+    fillRect(g, selector, SDL_Color{40, 40, 52, 255});
+    drawText(g, labels[selected], selector.x + 24, selector.y + (selector.h - th) / 2,
+             SDL_Color{255, 255, 255, 255});
+    drawText(g, "▾", selector.x + selector.w - th * 2, selector.y + (selector.h - th) / 2,
+             SDL_Color{255, 255, 255, 255});
+    for (int i = 0; i < 2; ++i) {
+        SDL_Rect option{panel.x + pw / 6, panel.y + th * 8 + i * rowH, pw * 2 / 3, rowH - 8};
+        fillRect(g, option, i == selected ? theme.accent : SDL_Color{65, 65, 75, 255});
+        drawText(g, labels[i], g.w / 2, option.y + (option.h - th) / 2,
+                 SDL_Color{255, 255, 255, 255}, true);
+    }
+    drawHint(g, "Up/Down: choose language    A: continue    /    Nahoru/dolů: vybrat    A: pokračovat",
+             pw - 48, panel.y + ph - th);
 }
 
 // ---------------------------------------------------------------- TilesScreen

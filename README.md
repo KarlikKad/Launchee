@@ -5,8 +5,10 @@ A fullscreen, controller-friendly Linux app launcher built with C++17 and SDL2.
 [Visit the LivingDeck website](https://karlikkad.github.io/LivingDeck/).
 Česká verze: [web LivingDecku](https://karlikkad.github.io/LivingDeck/cs/).
 
-Czech system locales select Czech automatically; English is used otherwise.
-Set `LIVINGDECK_LANG=en` or `LIVINGDECK_LANG=cs` to choose manually.
+On first launch, choose English or Czech in the language picker; LivingDeck
+remembers your choice. Change it later under **Settings → Language**. The first
+choice is preselected from your system locale. You can also set
+`LIVINGDECK_LANG=en` or `LIVINGDECK_LANG=cs` to choose a language manually.
 
 ## Features
 

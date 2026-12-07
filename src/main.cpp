@@ -22,6 +22,7 @@
 #include <sys/types.h>
 
 #include "config.hpp"
+#include "i18n.hpp"
 #include "icons.hpp"
 #include "launch.hpp"
 #include "nav.hpp"
@@ -322,6 +323,8 @@ int main(int argc, char** argv) {
     for (int i = 0; i < (int)themes.size(); ++i)
         if (themes[i].name == "LivingDeck Light") themeIndex = i;
     int keyboardLayout = 0;  // 0 QWERTY, 1 QWERTZ, 2 ABCD
+    std::string language;
+    bool askLanguage = false;
     WallpaperSettings wallpaper;
     bool settingsBroken = false;
     std::function<void(const std::string&)> setStatusLater;
@@ -333,6 +336,7 @@ int main(int argc, char** argv) {
         }
         UserSettings out;
         out.theme = themes[themeIndex].name;
+        out.language = language;
         out.keyboardLayout = keyboardLayout;
         out.wallpaper = wallpaper.path;
         out.wallpaperSlideshow = wallpaper.slideshow;
@@ -355,6 +359,9 @@ int main(int argc, char** argv) {
             settingsBroken = true;
             fprintf(stderr, "%s\n", settingsError.c_str());
         }
+        language = saved.language;
+        askLanguage = !settingsBroken && language.empty();
+        if (language == "en" || language == "cs") setLanguage(language);
         keyboardLayout = saved.keyboardLayout;
         wallpaper.path = saved.wallpaper;
         wallpaper.slideshow = saved.wallpaperSlideshow;
@@ -418,6 +425,7 @@ int main(int argc, char** argv) {
     ctx.themes = &themes;
     ctx.themeIndex = &themeIndex;
     ctx.keyboardLayout = &keyboardLayout;
+    ctx.language = &language;
     ctx.saveSettings = saveSettings;
     ctx.setStatus = setStatus;
     ctx.deleteApp = [&](int idx) {
@@ -553,6 +561,7 @@ int main(int argc, char** argv) {
         saveSettings();
     };
     rebuildLabels();  // after the settings (icons on/off) are known
+    if (askLanguage) screens.push_back(std::make_unique<LanguageScreen>(ctx));
 
     while (running) {
         // Rescan as a fallback in case the platform/SDL build misses a hot-plug event.

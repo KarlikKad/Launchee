@@ -47,14 +47,21 @@ int main() {
         require(loadUserSettings(path, settings, error), "missing settings should use defaults");
         require(settings.keyboardLayout == 0 && settings.tileLayout == "rows",
                 "missing settings should return default values");
+        require(settings.language.empty(), "missing language should request a first-run choice");
         require(!fs::exists(path), "loading missing settings must not create a file");
 
+        writeFile(path, R"({"theme":"Ocean","keyboardLayout":"qwertz"})");
+        require(loadUserSettings(path, settings, error), "older settings without language should load");
+        require(settings.language.empty() && settings.keyboardLayout == 1,
+                "older settings should retain values and request a language choice");
+
         const std::string valid =
-            R"({"theme":"Ocean","keyboardLayout":"qwertz","wallpaperDim":55,"showIcons":false,"tileOpacity":75,"tileLayout":"grid","animations":"fast"})";
+            R"({"theme":"Ocean","language":"cs","keyboardLayout":"qwertz","wallpaperDim":55,"showIcons":false,"tileOpacity":75,"tileLayout":"grid","animations":"fast"})";
         writeFile(path, valid);
         require(loadUserSettings(path, settings, error), "valid settings should load: " + error);
         require(settings.theme == "Ocean" && settings.keyboardLayout == 1,
                 "string settings fields should load");
+        require(settings.language == "cs", "language preference should load");
         require(settings.wallpaperDim == 55 && !settings.showIcons &&
                 settings.tileOpacity == 75 && settings.tileLayout == "grid" &&
                 settings.animations == "fast", "typed settings values should load");
@@ -64,6 +71,7 @@ int main() {
             "{",
             "[]",
             R"({"theme":3})",
+            R"({"language":"de"})",
             R"({"keyboardLayout":"dvorak"})",
             R"({"wallpaperDim":"dark"})",
             R"({"showIcons":"no"})",
@@ -91,6 +99,7 @@ int main() {
                 "legacy theme and keyboard values should be preserved");
 
         settings.theme = "Violet";
+        settings.language = "en";
         settings.wallpaper = "/tmp/wallpaper.png";
         settings.showIcons = false;
         settings.tileOpacity = 66;
@@ -99,6 +108,7 @@ int main() {
         UserSettings reloaded;
         require(loadUserSettings(path, reloaded, error), "saved settings should reload: " + error);
         require(reloaded.theme == settings.theme &&
+                reloaded.language == settings.language &&
                 reloaded.wallpaper == settings.wallpaper &&
                 reloaded.showIcons == settings.showIcons &&
                 reloaded.tileOpacity == settings.tileOpacity &&

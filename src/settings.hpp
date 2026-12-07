@@ -7,6 +7,7 @@
 // The older format (two plain numbers: theme index, keyboard layout) is still read.
 struct UserSettings {
     std::string theme;          // theme name; empty when not set
+    std::string language;       // "en" or "cs"; empty until selected
     int legacyThemeIndex = -1;  // only set when the old two-number file was read
     int keyboardLayout = 0;     // 0 QWERTY, 1 QWERTZ, 2 ABCD
     std::string wallpaper;      // image path, empty = none

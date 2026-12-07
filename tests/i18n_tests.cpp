@@ -27,4 +27,9 @@ int main() {
     assert(isCzech());
     setenv("LANG", "en_US.UTF-8", 1);
     assert(!isCzech());
+    setLanguage("cs");
+    assert(isCzech());
+    setLanguage("en");
+    assert(!isCzech());
+    setLanguage("");
 }
