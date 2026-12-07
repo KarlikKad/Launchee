@@ -2,6 +2,8 @@
 
 A fullscreen, controller-friendly Linux app launcher built with C++17 and SDL2.
 
+[Visit the LivingDeck website](https://karlikkad.github.io/LivingDeck/).
+
 ## Features
 
 - Keyboard and gamepad navigation
