@@ -38,6 +38,7 @@ install -Dm644 packaging/livingdeck.png \
 %{_bindir}/livingdeck
 %{_datadir}/applications/livingdeck.desktop
 %{_datadir}/icons/hicolor/256x256/apps/livingdeck.png
+%{_datadir}/metainfo/io.github.KarlikKad.LivingDeck.metainfo.xml
 
 %changelog
 * Mon Dec 07 2026 KarlikKad <KarlikKad@users.noreply.github.com> - 0.2.3-1
