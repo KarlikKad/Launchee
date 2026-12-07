@@ -1,5 +1,6 @@
 #include "installed.hpp"
 
+#include "i18n.hpp"
 #include "textfit.hpp"
 
 #include <unistd.h>
@@ -305,7 +306,7 @@ void InstalledPicker::draw(const Gfx& g) const {
     drawText(g, multi ? "Add from installed apps" : "Choose from the list", g.w / 2, th, white, true);
     std::string sub = multi ? std::to_string(ticked) + " selected    showing: " + filterLabel(filter) : std::string();
     sub += std::string(sub.empty() ? "" : "    ") + std::to_string(count) + " found";
-    drawText(g, sub, g.w / 2, th * 2 + 4, grey, true);
+    drawText(g, localizeText(sub), g.w / 2, th * 2 + 4, grey, true);
 
     SDL_Rect bar{x, barY, pw, rowH - 4};  // search bar: always visible, X or typing fills it
     fillRect(g, bar, SDL_Color{24, 24, 34, 255});

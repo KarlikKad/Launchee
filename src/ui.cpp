@@ -2,6 +2,7 @@
 
 #include "filebrowser.hpp"
 #include "installed.hpp"
+#include "i18n.hpp"
 #include "textfit.hpp"
 
 #include <algorithm>
@@ -33,6 +34,14 @@ void dim(const Gfx& g) {  // the backdrop covers the whole screen, so it does no
 }
 
 const char* typeLabel(AppType t) {
+    if (isCzech()) {
+        switch (t) {
+            case AppType::Binary: return "Program";
+            case AppType::AppImage: return "AppImage";
+            case AppType::Flatpak: return "Flatpak";
+            case AppType::Snap: return "Snap";
+        }
+    }
     switch (t) {
         case AppType::Binary:   return "Binary";
         case AppType::AppImage: return "AppImage";
@@ -52,7 +61,7 @@ void dimScreen(const Gfx& g) { dim(g); }
 
 void drawHint(const Gfx& g, const std::string& text, int maxWidth, int bottomY, bool shadow, SDL_Color color) {
     if (!g.font) return;
-    const std::vector<std::string> lines = fitSegments(g.font, text, maxWidth, 3);
+    const std::vector<std::string> lines = fitSegments(g.font, localizeText(text), maxWidth, 3);
     const int skip = TTF_FontLineSkip(g.font);
     int y = bottomY - (int)lines.size() * skip;
     for (const auto& l : lines) {
@@ -69,8 +78,9 @@ void setUiTransition(float alpha, int offsetY, float backdropAlpha) {
 
 void drawText(const Gfx& g, const std::string& s, int x, int y, SDL_Color c, bool centerX, bool shadow) {
     if (!g.font || s.empty()) return;
+    const std::string localized = localizeText(s);
     auto render = [&](SDL_Color col, int dx, int dy) {
-        SDL_Surface* surf = TTF_RenderUTF8_Blended(g.font, s.c_str(), col);
+        SDL_Surface* surf = TTF_RenderUTF8_Blended(g.font, localized.c_str(), col);
         if (!surf) return;
         SDL_Texture* t = SDL_CreateTextureFromSurface(g.ren, surf);
         SDL_Rect d{(centerX ? x - surf->w / 2 : x) + dx, y + gUiOffsetY + dy, surf->w, surf->h};

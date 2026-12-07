@@ -1,5 +1,6 @@
 #include "screens.hpp"
 
+#include "i18n.hpp"
 #include "textfit.hpp"
 
 #include <algorithm>
@@ -27,7 +28,7 @@ Panel beginPanel(const Gfx& g, const Theme& theme, const std::string& title, int
     const int th = textHeight(g);
     const int pw = std::max(std::min(g.w * 7 / 10, 900), std::min(g.w - 40, 560));
     const int lineSkip = th + th / 4;
-    const std::vector<std::string> lines = fitSegments(g.font, footerText, pw - 64, 3);
+    const std::vector<std::string> lines = fitSegments(g.font, localizeText(footerText), pw - 64, 3);
     const int rowsTop = th * 3;                                    // padding, title, gap
     int rowStep = th * 2;
     const int fixedH = rowsTop + th + (int)lines.size() * lineSkip + th;  // everything except the rows
@@ -46,7 +47,7 @@ Panel beginPanel(const Gfx& g, const Theme& theme, const std::string& title, int
 void menuRow(const Gfx& g, const Theme& theme, const Panel& p, bool selected, const std::string& label, int index) {
     SDL_Rect row{p.rect.x + 24, p.rowsTop + index * p.rowStep, p.rect.w - 48, p.rowH};
     fillRect(g, row, selected ? theme.accent : SDL_Color{65, 65, 75, 255});
-    drawText(g, ellipsizeEnd(g.font, label, row.w - 32), g.w / 2, row.y + (row.h - p.th) / 2,
+    drawText(g, ellipsizeEnd(g.font, localizeText(label), row.w - 32), g.w / 2, row.y + (row.h - p.th) / 2,
              SDL_Color{255, 255, 255, 255}, true);
 }
 

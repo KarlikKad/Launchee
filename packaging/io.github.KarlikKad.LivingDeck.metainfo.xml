@@ -5,6 +5,7 @@
   <project_license>MIT</project_license>
   <name>LivingDeck</name>
   <summary>Fullscreen, controller-friendly Linux app launcher</summary>
+  <summary xml:lang="cs">Celoobrazovkový spouštěč aplikací pro Linux ovládaný gamepadem</summary>
   <description>
     <p>
       LivingDeck is a fullscreen application launcher designed for keyboard
@@ -14,6 +15,12 @@
       Add and organize applications, customize the appearance with themes and
       wallpapers, and navigate the launcher with a keyboard or multiple
       connected controllers.
+    </p>
+    <p xml:lang="cs">
+      LivingDeck je celoobrazovkový spouštěč aplikací navržený pro ovládání
+      klávesnicí a gamepadem. Přidávejte a organizujte aplikace, upravte vzhled
+      pomocí motivů a tapet a procházejte nabídku jedním či více připojenými
+      ovladači.
     </p>
   </description>
   <launchable type="desktop-id">livingdeck.desktop</launchable>

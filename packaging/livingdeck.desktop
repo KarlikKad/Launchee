@@ -1,7 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=LivingDeck
+Name[cs]=LivingDeck
 Comment=Fullscreen, controller-friendly app launcher
+Comment[cs]=Celoobrazovkový spouštěč aplikací pro Linux ovládaný gamepadem
 Exec=livingdeck
 Icon=livingdeck
 Categories=Utility;

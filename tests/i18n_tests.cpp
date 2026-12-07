@@ -1,0 +1,30 @@
+#include "i18n.hpp"
+
+#include <cassert>
+#include <cstdlib>
+
+int main() {
+    setenv("LIVINGDECK_LANG", "cs", 1);
+    assert(isCzech());
+    assert(localizeText("Settings") == "Nastavení");
+    assert(localizeText("Keyboard layout: QWERTZ") == "Rozložení klávesnice: QWERTZ");
+    assert(localizeText("Show app icons: On") == "Zobrazovat ikony aplikací: Zapnuto");
+    assert(localizeText("Layout: 2 rows, scroll sideways") == "Rozvržení: 2 řady, posun do stran");
+    assert(localizeText("Animations: Off") == "Animace: Vypnuto");
+    assert(localizeText("Image: none") == "Obrázek: žádný");
+    assert(localizeText("Added 3 apps") == "Přidáno aplikací: 3");
+    assert(localizeText("LivingDeck Light  [Active]") == "LivingDeck – světlý  [Aktivní]");
+
+    setenv("LIVINGDECK_LANG", "en", 1);
+    assert(!isCzech());
+    assert(localizeText("Settings") == "Settings");
+
+    unsetenv("LIVINGDECK_LANG");
+    unsetenv("LC_ALL");
+    unsetenv("LC_MESSAGES");
+    unsetenv("LANGUAGE");
+    setenv("LANG", "cs_CZ.UTF-8", 1);
+    assert(isCzech());
+    setenv("LANG", "en_US.UTF-8", 1);
+    assert(!isCzech());
+}
