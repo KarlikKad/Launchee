@@ -57,6 +57,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.2.6" date="2026-12-07">
+      <description>
+        <p>Make the first-run language selection dialog wider and taller so its text and controls fit without overlapping.</p>
+        <p xml:lang="cs">Rozšíření a zvětšení dialogu pro výběr jazyka při prvním spuštění, aby se text a ovládací prvky nepřekrývaly.</p>
+      </description>
+    </release>
     <release version="0.2.5" date="2026-12-07">
       <description>
         <p>Fix overlapping text in the first-run language selection dialog.</p>

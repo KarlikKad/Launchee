@@ -133,15 +133,21 @@ void LanguageScreen::press(Btn b) {
 void LanguageScreen::draw(const Gfx& g, const Theme& theme) const {
     dimScreen(g);
     const int th = textHeight(g);
-    const int pw = std::min(g.w * 7 / 10, 760);
-    const int rowH = th * 3;
+    const int pw = std::min(g.w * 9 / 10, 1100);
+    const int rowH = th * 2;
     const int lineSkip = g.font ? TTF_FontLineSkip(g.font) : th;
     const std::string description =
         localizeText("Select a language / Vyberte jazyk. Change it later in Settings / Změnit lze v Nastavení.");
-    const std::vector<std::string> descriptionLines = fitLines(g.font, description, pw - 64, 2);
+    const std::vector<std::string> descriptionLines = fitLines(g.font, description, pw - 64, 0);
     const int selectorTop = th * 5 + std::max(0, (int)descriptionLines.size() - 1) * lineSkip;
-    const int ph = selectorTop + th * 11;
-    SDL_Rect panel{(g.w - pw) / 2, (g.h - ph) / 2, pw, ph};
+    const int optionTop = selectorTop + rowH + th / 3;
+    const int optionStep = rowH + th / 6;
+    const std::string hintText =
+        "Up/Down: choose language    A: continue    /    Nahoru/dolů: vybrat    A: pokračovat";
+    const auto hintLines = fitSegments(g.font, localizeText(hintText), pw - 64, 3);
+    const int optionsBottom = optionTop + optionStep + rowH;
+    const int ph = optionsBottom + th / 2 + (int)hintLines.size() * lineSkip + th * 2;
+    SDL_Rect panel{(g.w - pw) / 2, std::max(20, (g.h - ph) / 2), pw, ph};
     fillRect(g, panel, theme.tile);
     drawText(g, "Choose your language / Vyberte jazyk", g.w / 2, panel.y + th * 2,
              theme.accent, true);
@@ -157,14 +163,13 @@ void LanguageScreen::draw(const Gfx& g, const Theme& theme) const {
     drawText(g, "▾", selector.x + selector.w - th * 2, selector.y + (selector.h - th) / 2,
              SDL_Color{255, 255, 255, 255});
     for (int i = 0; i < 2; ++i) {
-        SDL_Rect option{panel.x + pw / 6, panel.y + selectorTop + th * 3 + i * rowH,
+        SDL_Rect option{panel.x + pw / 6, panel.y + optionTop + i * optionStep,
                         pw * 2 / 3, rowH - 8};
         fillRect(g, option, i == selected ? theme.accent : SDL_Color{65, 65, 75, 255});
         drawText(g, labels[i], g.w / 2, option.y + (option.h - th) / 2,
                  SDL_Color{255, 255, 255, 255}, true);
     }
-    drawHint(g, "Up/Down: choose language    A: continue    /    Nahoru/dolů: vybrat    A: pokračovat",
-             pw - 48, panel.y + ph - th);
+    drawHint(g, hintText, pw - 48, panel.y + ph - th);
 }
 
 // ---------------------------------------------------------------- TilesScreen
