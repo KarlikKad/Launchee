@@ -20,11 +20,6 @@ This is the working checklist for remaining release and maintenance tasks.
 
 ## Distribution and maintenance
 
-- [x] Evaluate Flathub packaging; Flatpak is not a useful distribution format
-      for this app.
-- [x] Submit the AppImage to the AppImageHub community catalog. Its listing can
-      help users discover LivingDeck without browsing the source repository;
-      it links to the official release download rather than hosting files.
 - [ ] Document how to verify release artifact checksums and signatures.
 - [x] Embed GitHub Release zsync update information in new AppImages and publish
       the `.zsync` sidecar.
@@ -56,6 +51,11 @@ This is the working checklist for remaining release and maintenance tasks.
 - [x] Add tests for settings changes, legacy settings migration, and save failures.
 - [x] Add tests for app configuration saving and filesystem error handling.
 - [x] Exercise malformed theme JSON and report skipped theme files clearly.
+- [x] Evaluate Flathub packaging; Flatpak is not a useful distribution format
+      for this app.
+- [x] Submit the AppImage to the AppImageHub community catalog. Its listing can
+      help users discover LivingDeck without browsing the source repository;
+      it links to the official release download rather than hosting files.
 
 ## Deferred
 
