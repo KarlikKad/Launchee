@@ -135,23 +135,30 @@ void LanguageScreen::draw(const Gfx& g, const Theme& theme) const {
     const int th = textHeight(g);
     const int pw = std::min(g.w * 7 / 10, 760);
     const int rowH = th * 3;
-    const int ph = th * 17;
+    const int lineSkip = g.font ? TTF_FontLineSkip(g.font) : th;
+    const std::string description =
+        localizeText("Select a language / Vyberte jazyk. Change it later in Settings / Změnit lze v Nastavení.");
+    const std::vector<std::string> descriptionLines = fitLines(g.font, description, pw - 64, 2);
+    const int selectorTop = th * 5 + std::max(0, (int)descriptionLines.size() - 1) * lineSkip;
+    const int ph = selectorTop + th * 11;
     SDL_Rect panel{(g.w - pw) / 2, (g.h - ph) / 2, pw, ph};
     fillRect(g, panel, theme.tile);
     drawText(g, "Choose your language / Vyberte jazyk", g.w / 2, panel.y + th * 2,
              theme.accent, true);
-    drawText(g, "Select a language / Vyberte jazyk. Change it later in Settings / Změnit lze v Nastavení.",
-             g.w / 2, panel.y + th * 4, theme.foreground, true);
+    for (size_t i = 0; i < descriptionLines.size(); ++i)
+        drawText(g, descriptionLines[i], g.w / 2, panel.y + th * 4 + (int)i * lineSkip,
+                 theme.foreground, true);
 
     const char* labels[] = {"English", "Čeština"};
-    SDL_Rect selector{panel.x + pw / 6, panel.y + th * 5, pw * 2 / 3, rowH - 8};
+    SDL_Rect selector{panel.x + pw / 6, panel.y + selectorTop, pw * 2 / 3, rowH - 8};
     fillRect(g, selector, SDL_Color{40, 40, 52, 255});
     drawText(g, labels[selected], selector.x + 24, selector.y + (selector.h - th) / 2,
              SDL_Color{255, 255, 255, 255});
     drawText(g, "▾", selector.x + selector.w - th * 2, selector.y + (selector.h - th) / 2,
              SDL_Color{255, 255, 255, 255});
     for (int i = 0; i < 2; ++i) {
-        SDL_Rect option{panel.x + pw / 6, panel.y + th * 8 + i * rowH, pw * 2 / 3, rowH - 8};
+        SDL_Rect option{panel.x + pw / 6, panel.y + selectorTop + th * 3 + i * rowH,
+                        pw * 2 / 3, rowH - 8};
         fillRect(g, option, i == selected ? theme.accent : SDL_Color{65, 65, 75, 255});
         drawText(g, labels[i], g.w / 2, option.y + (option.h - th) / 2,
                  SDL_Color{255, 255, 255, 255}, true);
