@@ -103,7 +103,7 @@ rpmbuild -ba ~/rpmbuild/SPECS/livingdeck.spec
 
 ### Download LivingDeck
 
-**[Open the latest LivingDeck release and choose the package for your Linux distribution](https://github.com/KarlikKad/LivingDeck/releases/latest).**
+**[Open the latest LivingDeck release](https://github.com/KarlikKad/LivingDeck/releases/latest).**
 
 You do not need to clone the source code or use the command line to download a
 package. Choose one file from the release:
@@ -112,6 +112,7 @@ package. Choose one file from the release:
 - Debian/Ubuntu: `.deb`
 - Fedora/RHEL-based distributions: `.rpm`
 - Most other distributions: portable `.AppImage`
+- Windows 10/11 x64: `LivingDeck-Windows-x64.zip` (extract, then run `livingdeck.exe`)
 
 For an AppImage, download the `.AppImage` file, allow it to run in your file
 manager's Properties/Permissions dialog, then double-click it. Alternatively:
@@ -131,9 +132,9 @@ For Fedora, open the `.rpm` with the software installer, or use
 `sudo dnf install ./livingdeck-*.rpm`. On Arch Linux, install the `.pkg.tar.zst`
 with `sudo pacman -U ./livingdeck-*.pkg.tar.zst`.
 
-The package workflow builds all four formats and publishes them on the latest
-release whenever a version tag is pushed. For source code and project details,
-see the [LivingDeck repository](https://github.com/KarlikKad/LivingDeck).
+The release workflow builds packages for Linux and Windows and publishes them on
+the latest release whenever a version tag is pushed. For source code and project
+details, see the [LivingDeck repository](https://github.com/KarlikKad/LivingDeck).
 
 ## Configuration
 
@@ -142,6 +143,8 @@ The launcher stores app and user settings in:
 ```text
 ~/.config/livingdeck/
 ```
+
+On Windows, configuration is stored in `%APPDATA%\LivingDeck\`.
 
 Apps can be added from the launcher UI. No manual configuration is required.
 The app list is stored as JSON in `apps.json`. If the file contains invalid JSON

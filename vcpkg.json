@@ -1,6 +1,6 @@
 {
   "name": "livingdeck",
-  "version-string": "0.2.8",
+  "version-string": "0.3.0",
   "dependencies": [
     "sdl2",
     "sdl2-image",
