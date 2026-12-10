@@ -112,7 +112,7 @@ package. Choose one file from the release:
 - Debian/Ubuntu: `.deb`
 - Fedora/RHEL-based distributions: `.rpm`
 - Most other distributions: portable `.AppImage`
-- Windows 10/11 x64: `LivingDeck-Windows-x64.zip` (extract, then run `livingdeck.exe`)
+- Windows 10/11 x64: `LivingDeck-Setup-x64.exe` (installer) or `LivingDeck-Windows-x64.zip` (portable)
 
 For an AppImage, download the `.AppImage` file, allow it to run in your file
 manager's Properties/Permissions dialog, then double-click it. Alternatively:
@@ -125,6 +125,10 @@ chmod +x LivingDeck-*-x86_64.AppImage
 The AppImage release includes update information and a matching `.zsync` file.
 With [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate)
 installed, you can use it to download only the changed parts of a newer release.
+
+On Windows, run `LivingDeck-Setup-x64.exe` to install LivingDeck for your user;
+it adds a Start Menu shortcut and offers an optional desktop shortcut. The
+portable ZIP can instead be extracted and run without installation.
 
 For a Debian/Ubuntu package, open the downloaded `.deb` with your software
 installer, or install it from a terminal with `sudo apt install ./livingdeck_*.deb`.
