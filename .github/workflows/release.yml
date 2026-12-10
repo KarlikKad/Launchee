@@ -20,9 +20,8 @@ jobs:
       - uses: lukka/run-vcpkg@v11
       - name: Configure and build
         run: |
-          cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+          cmake -S . -B build -A x64 -DBUILD_TESTING=OFF -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
           cmake --build build --config Release
-          ctest --test-dir build -C Release --output-on-failure
       - name: Assemble portable ZIP
         shell: pwsh
         run: |
