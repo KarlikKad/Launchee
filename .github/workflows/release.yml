@@ -29,6 +29,15 @@ jobs:
           New-Item -ItemType Directory -Force $stage | Out-Null
           Copy-Item build/Release/livingdeck.exe $stage
           Copy-Item build/Release/*.dll $stage
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products '*' -property installationPath
+          $crtPath = Get-ChildItem "$vsPath\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+          if (-not $crtPath) {
+            throw "Could not locate the x64 Microsoft Visual C++ runtime DLLs"
+          }
+          Copy-Item "$($crtPath.FullName)\*.dll" $stage
           Copy-Item themes $stage -Recurse
           Copy-Item README.md, LICENSE $stage
           Compress-Archive -Path "$stage/*" -DestinationPath dist/LivingDeck-Windows-x64.zip
