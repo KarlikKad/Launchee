@@ -18,8 +18,9 @@
 #include <string>
 #include <vector>
 
+#ifndef _WIN32
 #include <unistd.h>
-#include <sys/types.h>
+#endif
 
 #include "config.hpp"
 #include "i18n.hpp"
@@ -158,6 +159,13 @@ static Layout makeLayout(int w, int h, bool twoRows) {
 
 static std::string findFont(int argc, char** argv) {
     if (argc > 1) return argv[1];
+#ifdef _WIN32
+    if (const char* windir = getenv("WINDIR")) {
+        std::string font = std::string(windir) + "\\Fonts\\arial.ttf";
+        if (std::filesystem::is_regular_file(font)) return font;
+    }
+    return "C:\\Windows\\Fonts\\arial.ttf";
+#else
     if (const char* appdir = getenv("APPDIR")) {  // running as an AppImage: use the font shipped inside it
         const std::string bundled = std::string(appdir) + "/usr/share/livingdeck/fonts/DejaVuSans.ttf";
         if (access(bundled.c_str(), R_OK) == 0) return bundled;
@@ -169,6 +177,7 @@ static std::string findFont(int argc, char** argv) {
         if (n > 0) return std::string(buf, n);
     }
     return "/usr/share/fonts/TTF/DejaVuSans.ttf";
+#endif
 }
 
 // Loads an icon image as a texture (large images are scaled down to save video memory).
@@ -365,7 +374,7 @@ int main(int argc, char** argv) {
     std::vector<float> focus;                // 0..1 per tile: eases toward 1 on the selected tile
     int launchIdx = -1;                      // tile that was just launched (pops briefly)
     Uint32 launchStart = 0;
-    pid_t launchedPid = -1;                  // app currently running outside the launcher
+    ChildProcess launchedPid = 0;            // app currently running outside the launcher
     const void* lastModalKey = nullptr;      // menu/form transitions restart when this changes
     int lastModalView = 0;
     bool wasModalOpen = false;
@@ -581,7 +590,7 @@ int main(int argc, char** argv) {
         auto launch = [&]() {
             if (launchedPid > 0) return;
             std::string err;
-            pid_t childPid = -1;
+            ChildProcess childPid = 0;
             if (!launchApp(entries[sel], childPid, err)) {
                 fprintf(stderr, "Launch failed (%s): %s\n", entries[sel].name.c_str(), err.c_str());
                 errIdx = sel;

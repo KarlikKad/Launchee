@@ -3,7 +3,9 @@
 #include "i18n.hpp"
 #include "textfit.hpp"
 
+#ifndef _WIN32
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <cctype>
@@ -145,13 +147,21 @@ std::vector<InstalledApp> scanPathExecutables() {
     if (!pathEnv) return result;
     const std::string path = pathEnv;
     std::set<std::string> seenDirs, seenNames;
+#ifdef _WIN32
+    const char separator = ';';
+#else
+    const char separator = ':';
+#endif
     size_t start = 0;
     while (start <= path.size()) {
-        size_t end = path.find(':', start);
+        size_t end = path.find(separator, start);
         if (end == std::string::npos) end = path.size();
         const std::string dir = path.substr(start, end - start);
         start = end + 1;
-        if (dir.empty() || dir[0] != '/' || !seenDirs.insert(dir).second) continue;
+        if (dir.empty() || !seenDirs.insert(dir).second) continue;
+#ifndef _WIN32
+        if (dir[0] != '/') continue;
+#endif
         std::error_code ec;
         fs::directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), endIt;
         for (; !ec && it != endIt; it.increment(ec)) {
@@ -159,7 +169,12 @@ std::vector<InstalledApp> scanPathExecutables() {
             if (name.empty() || name[0] == '.') continue;
             std::error_code e2;
             if (!it->is_regular_file(e2)) continue;                  // symlinks to files count
+#ifdef _WIN32
+            if (lower(it->path().extension().string()) != ".exe" &&
+                lower(it->path().extension().string()) != ".com") continue;
+#else
             if (access(it->path().c_str(), X_OK) != 0) continue;
+#endif
             if (!seenNames.insert(name).second) continue;            // earlier $PATH entry wins
             result.push_back(InstalledApp{name, AppType::Binary, name, {}, dir});
         }
@@ -170,6 +185,12 @@ std::vector<InstalledApp> scanPathExecutables() {
 }
 
 std::vector<InstalledApp> scanInstalledApps() {
+#ifdef _WIN32
+    std::vector<InstalledApp> result = scanPathExecutables();
+    std::sort(result.begin(), result.end(),
+              [](const InstalledApp& a, const InstalledApp& b) { return lower(a.name) < lower(b.name); });
+    return result;
+#else
     const char* homeEnv = getenv("HOME");
     const std::string home = homeEnv ? homeEnv : "";
     const std::vector<std::pair<std::string, DesktopSource>> dirs = {
@@ -197,6 +218,7 @@ std::vector<InstalledApp> scanInstalledApps() {
     std::sort(result.begin(), result.end(),
               [](const InstalledApp& a, const InstalledApp& b) { return lower(a.name) < lower(b.name); });
     return result;
+#endif
 }
 
 // ---------------------------------------------------------------- InstalledPicker

@@ -1,7 +1,7 @@
 #pragma once
+#include <cstdint>
 #include <string>
 #include <vector>
-#include <sys/types.h>
 
 enum class AppType { Binary, AppImage, Flatpak, Snap };
 
@@ -14,7 +14,8 @@ struct App {
 };
 
 // Starts the app detached from the launcher. On failure returns false and fills `error`.
-bool launchApp(const App& app, pid_t& childPid, std::string& error);
+using ChildProcess = std::intptr_t;
+bool launchApp(const App& app, ChildProcess& childPid, std::string& error);
 
 // Returns true once the launched process has exited, including after a crash.
-bool childFinished(pid_t childPid);
+bool childFinished(ChildProcess childPid);
