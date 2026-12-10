@@ -1,5 +1,7 @@
 /build/
 /dist/
+/screenshots/
+packaging/.SRCINFO
 *.user
 *.swp
 .DS_Store
