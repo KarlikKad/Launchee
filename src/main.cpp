@@ -287,7 +287,7 @@ int main(int argc, char** argv) {
     seedTheme("livingdeck-light.json", R"({"name":"LivingDeck Light","background":[239,242,248],"tile":[250,251,253],"accent":[43,91,164]})");
     std::vector<Theme> themes = loadThemes(themesPath, [](const std::filesystem::path& file,
                                                           const std::string& reason) {
-        std::fprintf(stderr, "Skipping theme '%s': %s\n", file.c_str(), reason.c_str());
+        std::fprintf(stderr, "Skipping theme '%s': %s\n", file.string().c_str(), reason.c_str());
     });
     if (themes.empty()) {
         const SDL_Color tile{250, 251, 253, 255};
@@ -325,7 +325,7 @@ int main(int argc, char** argv) {
         out.animations = kAnimNames[std::clamp(tileStyle.animation, 0, 3)];
         if (!saveUserSettings(settingsPath, out)) {
             if (setStatusLater) setStatusLater("Could not save settings.json (see terminal)");
-            fprintf(stderr, "Could not save settings file: %s\n", settingsPath.c_str());
+            fprintf(stderr, "Could not save settings file: %s\n", settingsPath.string().c_str());
         }
     };
     {

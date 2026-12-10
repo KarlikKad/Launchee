@@ -28,7 +28,7 @@ jobs:
           $stage = "dist/LivingDeck"
           New-Item -ItemType Directory -Force $stage | Out-Null
           Copy-Item build/Release/livingdeck.exe $stage
-          Copy-Item "$env:VCPKG_ROOT/installed/x64-windows/bin/*.dll" $stage
+          Copy-Item build/Release/*.dll $stage
           Copy-Item themes $stage -Recurse
           Copy-Item README.md, LICENSE $stage
           Compress-Archive -Path "$stage/*" -DestinationPath dist/LivingDeck-Windows-x64.zip
